@@ -5,13 +5,14 @@
 
 import React, { useState } from 'react';
 import { PlantTelemetry } from '../../types';
-import { OutcomeCategoryBadges } from './OutcomeCategoryBadges';
-import { ProcessingPipeline } from './ProcessingPipeline';
-import { ModelArchitectureCard } from './ModelArchitectureCard';
+import { AiScreeningWorkflow } from './AiScreeningWorkflow';
 import { CurrentPlantScreeningCard } from './CurrentPlantScreeningCard';
+import { ScreeningActionableSteps } from './ScreeningActionableSteps';
+import { MlInputsExplanationCard } from './MlInputsExplanationCard';
+import { OutcomeCategoryBadges } from './OutcomeCategoryBadges';
 import { ScreeningHistoryTable } from './ScreeningHistoryTable';
 import { BiophysicalExplanationPanel } from './BiophysicalExplanationPanel';
-import { ArrowLeft, Activity, Database, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, Activity } from 'lucide-react';
 
 interface AiScreeningViewProps {
   plants: PlantTelemetry[];
@@ -54,7 +55,7 @@ export const AiScreeningView: React.FC<AiScreeningViewProps> = ({
             <span>Dashboard Overview</span>
           </button>
           <span className="text-xs text-[#78847C] font-mono">
-            AI Screening Centre · Adaptive Physiological Fingerprinting
+            AI Plant Screening Centre · Machine-Learning Analysis
           </span>
         </div>
 
@@ -70,26 +71,29 @@ export const AiScreeningView: React.FC<AiScreeningViewProps> = ({
         </div>
       </div>
 
-      {/* 1. Four Screening Outcome Categories */}
-      <OutcomeCategoryBadges />
+      {/* 1. What does AI screening do? & 4-Step Visual Workflow */}
+      <AiScreeningWorkflow />
 
-      {/* 2. Current Plant Screening Card (Expected, Observed, Residual, Soil Moisture Evidence, Data Quality) */}
+      {/* 2. Current Plant Screening Assessment (Detected vs Expected, Plain Meaning, Data Sufficiency) */}
       <CurrentPlantScreeningCard
         plants={plants}
         selectedPlantId={selectedPlant.id}
         onSelectPlant={onSelectPlant}
       />
 
-      {/* 3. Visual 9-Step Processing Pipeline */}
-      <ProcessingPipeline />
+      {/* 3. Actionable Next Steps (Data-driven practical user guidance) */}
+      <ScreeningActionableSteps plant={selectedPlant} />
 
-      {/* 4. Model Architecture & Core Pillars */}
-      <ModelArchitectureCard />
+      {/* 4. Verified ML Inputs vs Supporting Monitoring Data */}
+      <MlInputsExplanationCard />
 
-      {/* 5. Searchable Screening History Table */}
+      {/* 5. Four Screening Outcome Categories */}
+      <OutcomeCategoryBadges />
+
+      {/* 6. Screening History Table */}
       <ScreeningHistoryTable />
 
-      {/* 6. Scientific Explanation Panel */}
+      {/* 7. Biophysical Explanation & Scientific Honesty Panel */}
       <BiophysicalExplanationPanel />
     </div>
   );

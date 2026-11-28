@@ -465,7 +465,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onBackToDashboard })
                     2. Sensor Measurement & Calibration Configuration
                   </h3>
                   <p className="text-xs text-[#78847C] mt-0.5">
-                    Configure physical units, target measurement ranges, MLX90614 emissivity, and 2-point capacitive calibrations.
+                    Configure physical units, target measurement ranges, NTC baseline counts, and 2-point capacitive calibrations.
                   </p>
                 </div>
                 <button
@@ -563,20 +563,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onBackToDashboard })
                         <td className="py-2.5 px-3 font-mono text-[11px]">Dry: {capacitiveCalibDry} / Sat: {capacitiveCalibWet}</td>
                       </tr>
                       <tr className="hover:bg-[#F5FAF8]">
-                        <td className="py-2.5 px-3 font-semibold text-[#123B36]">MLX90614 Contactless IR</td>
-                        <td className="py-2.5 px-3">Leaf Surface Temp</td>
-                        <td className="py-2.5 px-3 font-mono">°C</td>
-                        <td className="py-2.5 px-3 font-mono">-20.0°C – +85.0°C</td>
+                        <td className="py-2.5 px-3 font-semibold text-[#123B36]">NTC Thermistor Probe</td>
+                        <td className="py-2.5 px-3">Leaf Thermal Response</td>
+                        <td className="py-2.5 px-3 font-mono">counts</td>
+                        <td className="py-2.5 px-3 font-mono">500 – 700 counts</td>
                         <td className="py-2.5 px-3 text-[#087E75] font-semibold">Calibrated</td>
-                        <td className="py-2.5 px-3 font-mono text-[11px]">Emissivity ε = {emissivityCoefficient.toFixed(2)}</td>
+                        <td className="py-2.5 px-3 font-mono text-[11px]">Baseline ~620 counts (Trend logic)</td>
                       </tr>
                       <tr className="hover:bg-[#F5FAF8]">
-                        <td className="py-2.5 px-3 font-semibold text-[#123B36]">AHT25 Precision Digital</td>
+                        <td className="py-2.5 px-3 font-semibold text-[#123B36]">DHT11 Digital Sensor</td>
                         <td className="py-2.5 px-3">Ambient Temp & RH</td>
                         <td className="py-2.5 px-3 font-mono">°C / %</td>
-                        <td className="py-2.5 px-3 font-mono">-40°C – +80°C / 0–100%</td>
+                        <td className="py-2.5 px-3 font-mono">0°C – 50°C / 20–90%</td>
                         <td className="py-2.5 px-3 text-[#087E75] font-semibold">Factory Certified</td>
-                        <td className="py-2.5 px-3 font-mono text-[11px]">NIST Traceable ASIC</td>
+                        <td className="py-2.5 px-3 font-mono text-[11px]">Digital 1-Wire Output</td>
                       </tr>
                       <tr className="hover:bg-[#F5FAF8]">
                         <td className="py-2.5 px-3 font-semibold text-[#123B36]">BH1750 Ambient Lux</td>
@@ -1012,10 +1012,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onBackToDashboard })
                   the leaf surface temperature to rise above ambient equilibrium.
                 </p>
                 <p>
-                  RootWhisper captures this thermal whisper using high-precision contactless infrared
-                  thermometers (MLX90614) alongside ambient atmospheric sensors (AHT25 and BH1750).
-                  Rather than relying on static, generic thresholds, our species-aware framework learns
-                  an individual-plant baseline over 14–18 days of calibrated environmental exposure.
+                  RootWhisper captures this thermal whisper using an NTC thermistor leaf probe alongside
+                  ambient sensors (DHT11 and BH1750). Rather than relying on static, generic thresholds,
+                  our species-aware framework evaluates relative thermal trends against individual-plant baselines.
                 </p>
               </div>
 

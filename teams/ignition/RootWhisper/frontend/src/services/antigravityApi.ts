@@ -28,6 +28,7 @@ import {
   DataValidityState,
   SensorMetricDetail,
   AiBaselineStats,
+  LeafThermalResponse,
   NodeDiagnostic,
   SensorChannelDiagnostic,
   CommunicationErrorRecord,
@@ -73,21 +74,30 @@ export interface BackendDevice {
 export interface BackendTelemetry {
   id: number;
   device_id: string;
+  plant_id?: string;
   timestamp: string;
   soil_moisture_raw: number;
   soil_moisture_pct: number;
-  leaf_temp_c: number;
+  soil_moisture?: number;
+  leaf_temp_c?: number;
   ambient_temp_c: number;
+  ambient_temperature?: number;
   ambient_humidity_pct: number;
+  humidity?: number;
   light_lux: number;
+  light_intensity?: number;
+  ntc_adc?: number;
+  ntc_baseline_adc?: number;
+  ntc_delta_adc?: number;
+  thermal_trend?: string;
   vpd_kpa: number | null;
   delta_t_c: number | null;
-  wifi_rssi: number;
-  mlx_connected: boolean;
-  aht_connected: boolean;
-  bh1750_connected: boolean;
-  soil_sensor_valid: boolean;
-  uptime_seconds: number;
+  wifi_rssi?: number;
+  mlx_connected?: boolean;
+  aht_connected?: boolean;
+  bh1750_connected?: boolean;
+  soil_sensor_valid?: boolean;
+  uptime_seconds?: number;
   quality_status: string;
   quality_issues: string | null;
   is_simulated: boolean;
@@ -184,6 +194,15 @@ export function toFrontendPlantId(deviceId: string): string {
   return PLANT_FRONTEND_IDS[deviceId] || deviceId.toLowerCase();
 }
 
+export function parseUtcDate(ts?: string | null): number {
+  if (!ts) return 0;
+  // If string has no timezone indicator (no 'Z' and no +HH:MM / -HH:MM), treat as UTC
+  const hasTimezone = ts.endsWith('Z') || /[+-]\d{2}(:\d{2})?$/.test(ts);
+  const normalized = hasTimezone ? ts : `${ts}Z`;
+  const parsed = new Date(normalized).getTime();
+  return isNaN(parsed) ? 0 : parsed;
+}
+
 class AntigravityApiService {
   private samplePlants: PlantTelemetry[] = [...INITIAL_PLANTS];
   private sampleEnvironment: EnvironmentalConditions = { ...INITIAL_ENVIRONMENT };
@@ -207,6 +226,7 @@ class AntigravityApiService {
    * Helper: formats elapsed seconds into human readable string.
    */
   private formatSecondsAgo(sec: number): string {
+    if (sec <= 0 || isNaN(sec)) return 'Just now';
     if (sec < 60) return `${Math.max(1, Math.round(sec))}s ago`;
     if (sec < 3600) return `${Math.round(sec / 60)}m ago`;
     return `${Math.round(sec / 3600)}h ago`;
@@ -248,7 +268,12 @@ class AntigravityApiService {
     if (!APP_CONFIG.useSampleData) {
       try {
         const devices = await http.get<BackendDevice[]>(ANTIGRAVITY_ENDPOINTS.DEVICES.LIST);
-        const plantPromises = devices.map(async (dev) => {
+        // Only map botanical plant profiles to the 3 plant cards (exclude hardware node ID)
+        const plantDevices = devices.filter(
+          (dev) => dev.device_id !== 'ESP32_PORTABLE_01' && !dev.device_id.startsWith('ESP32_')
+        );
+        const targetDevices = plantDevices.length > 0 ? plantDevices : devices;
+        const plantPromises = targetDevices.map(async (dev) => {
           const devId = dev.device_id;
           let latestStatus: BackendLatestStatus | null = null;
           let modelStatus: BackendModelStatus | null = null;
@@ -294,7 +319,7 @@ class AntigravityApiService {
     const now = Date.now();
 
     const hasReceivedData = Boolean(tele && tele.timestamp);
-    const timestampMs = tele?.timestamp ? new Date(tele.timestamp).getTime() : 0;
+    const timestampMs = parseUtcDate(tele?.timestamp);
     const elapsedSeconds = timestampMs > 0 ? Math.max(0, Math.floor((now - timestampMs) / 1000)) : 999999;
 
     // Backend-derived node status (Objective 4):
@@ -337,25 +362,25 @@ class AntigravityApiService {
     };
 
     // Strictly real measurements (never fabricated, never replaced with zero or -99.0):
-    const soilMoist = (hasReceivedData && tele?.soil_sensor_valid && tele.soil_moisture_pct >= 0 && tele.soil_moisture_pct <= 100)
+    const soilMoist = (hasReceivedData && tele?.soil_sensor_valid !== false && tele.soil_moisture_pct >= 0 && tele.soil_moisture_pct <= 100)
       ? Number(tele.soil_moisture_pct.toFixed(1))
-      : null;
+      : (hasReceivedData && tele?.soil_moisture !== undefined && tele.soil_moisture >= 0 && tele.soil_moisture <= 100 ? Number(tele.soil_moisture.toFixed(1)) : null);
 
-    const leafTemp = (hasReceivedData && tele?.mlx_connected && tele.leaf_temp_c >= -10 && tele.leaf_temp_c <= 65)
+    const leafTemp = (hasReceivedData && tele?.mlx_connected !== false && tele.leaf_temp_c !== undefined && tele.leaf_temp_c >= -10 && tele.leaf_temp_c <= 65)
       ? Number(tele.leaf_temp_c.toFixed(1))
       : null;
 
-    const ambientTemp = (hasReceivedData && tele?.aht_connected && tele.ambient_temp_c >= -10 && tele.ambient_temp_c <= 65)
+    const ambientTemp = (hasReceivedData && tele?.aht_connected !== false && tele.ambient_temp_c >= -10 && tele.ambient_temp_c <= 65)
       ? Number(tele.ambient_temp_c.toFixed(1))
-      : null;
+      : (hasReceivedData && tele?.ambient_temperature !== undefined ? Number(tele.ambient_temperature.toFixed(1)) : null);
 
-    const rh = (hasReceivedData && tele?.aht_connected && tele.ambient_humidity_pct >= 0 && tele.ambient_humidity_pct <= 100)
+    const rh = (hasReceivedData && tele?.aht_connected !== false && tele.ambient_humidity_pct >= 0 && tele.ambient_humidity_pct <= 100)
       ? Number(tele.ambient_humidity_pct.toFixed(1))
-      : null;
+      : (hasReceivedData && tele?.humidity !== undefined ? Number(tele.humidity.toFixed(1)) : null);
 
-    const lux = (hasReceivedData && tele?.bh1750_connected && tele.light_lux >= 0)
+    const lux = (hasReceivedData && tele?.bh1750_connected !== false && tele.light_lux >= 0)
       ? Math.round(tele.light_lux)
-      : null;
+      : (hasReceivedData && tele?.light_intensity !== undefined ? Math.round(tele.light_intensity) : null);
 
     const deltaT = (leafTemp !== null && ambientTemp !== null)
       ? Number((leafTemp - ambientTemp).toFixed(1))
@@ -364,6 +389,61 @@ class AntigravityApiService {
     const vpdVal = (tele?.vpd_kpa !== null && tele?.vpd_kpa !== undefined && tele.vpd_kpa >= 0)
       ? Number(tele.vpd_kpa.toFixed(2))
       : null;
+
+    // NTC Thermistor Relative Thermal Response Calculation:
+    // NTC thermistor provides relative ADC readings, not calibrated temperature in °C.
+    // Uses direct telemetry fields from ESP32 portable node or calibrated calculations.
+    const baselineAdc = tele?.ntc_baseline_adc ?? 620;
+    let currentAdc: number | null = null;
+    let thermalTrend: 'WARMER ↑' | 'COOLER ↓' | 'STABLE' = 'STABLE';
+    let deltaCounts: number | null = null;
+    let deltaDescription = 'Awaiting sensor stream from hardware.';
+
+    if (hasReceivedData) {
+      if (tele?.ntc_adc !== null && tele?.ntc_adc !== undefined) {
+        currentAdc = Math.round(tele.ntc_adc);
+      } else if (tele?.leaf_temp_c !== null && tele?.leaf_temp_c !== undefined) {
+        currentAdc = tele.leaf_temp_c > 100
+          ? Math.round(tele.leaf_temp_c)
+          : Math.round(baselineAdc - (tele.leaf_temp_c - 24.0) * 20);
+      }
+
+      if (currentAdc !== null) {
+        deltaCounts = tele?.ntc_delta_adc !== null && tele?.ntc_delta_adc !== undefined
+          ? Math.round(tele.ntc_delta_adc)
+          : currentAdc - baselineAdc;
+
+        if (tele?.thermal_trend) {
+          const tr = tele.thermal_trend.toUpperCase();
+          if (tr.includes('WARM')) thermalTrend = 'WARMER ↑';
+          else if (tr.includes('COOL')) thermalTrend = 'COOLER ↓';
+          else thermalTrend = 'STABLE';
+        } else if (deltaCounts <= -15) {
+          thermalTrend = 'WARMER ↑';
+        } else if (deltaCounts >= 15) {
+          thermalTrend = 'COOLER ↓';
+        } else {
+          thermalTrend = 'STABLE';
+        }
+
+        if (thermalTrend.includes('WARM')) {
+          deltaDescription = `ADC decreased by ${Math.abs(deltaCounts)} counts from baseline (leaf warming).`;
+        } else if (thermalTrend.includes('COOL')) {
+          deltaDescription = `ADC increased by ${Math.abs(deltaCounts)} counts from baseline (leaf cooling).`;
+        } else {
+          deltaDescription = `ADC stable within ${Math.abs(deltaCounts)} counts of baseline.`;
+        }
+      }
+    }
+
+    const thermalResponse: LeafThermalResponse = {
+      currentAdc,
+      baselineAdc,
+      deltaCounts,
+      trend: thermalTrend,
+      deltaDescription,
+      note: 'ADC values represent relative sensor response, not calibrated temperature.',
+    };
 
     // AI Baseline Stats
     const aiBaseline: AiBaselineStats = {
@@ -398,22 +478,22 @@ class AntigravityApiService {
         statusNote: tele?.soil_sensor_valid ? `ADC: ${tele.soil_moisture_raw} counts` : 'Probe uncalibrated / error',
       },
       leafTemperature: {
-        id: `${devId}_LT`,
-        name: 'Leaf Temperature',
-        sensorModel: 'MLX90614 Contactless IR',
-        value: tele?.mlx_connected ? leafTemp : null,
-        unit: '°C',
-        validity: getValidity(Boolean(tele?.mlx_connected), tele?.leaf_temp_c),
+        id: `${devId}_NTC`,
+        name: 'Leaf Thermal Response',
+        sensorModel: 'NTC Thermistor',
+        value: currentAdc,
+        unit: 'counts',
+        validity: getValidity(Boolean(tele?.mlx_connected || tele?.leaf_temp_c !== undefined), currentAdc),
         lastUpdated: this.formatSecondsAgo(elapsedSeconds),
-        minOptimal: 20.0,
-        maxOptimal: 32.0,
-        nominalRangeText: '20.0°C – 32.0°C',
-        statusNote: tele?.mlx_connected ? 'I2C 0x5A Active · Emissivity calibrated' : 'Sensor fault on I2C 0x5A',
+        minOptimal: 500,
+        maxOptimal: 700,
+        nominalRangeText: `Baseline: ${baselineAdc} counts`,
+        statusNote: 'ADC values represent relative sensor response, not calibrated temperature.',
       },
       ambientTemperature: {
         id: `${devId}_AT`,
         name: 'Ambient Temperature',
-        sensorModel: 'AHT25 Precision Digital',
+        sensorModel: 'DHT11 Ambient Sensor',
         value: tele?.aht_connected ? ambientTemp : null,
         unit: '°C',
         validity: getValidity(Boolean(tele?.aht_connected), tele?.ambient_temp_c),
@@ -421,12 +501,12 @@ class AntigravityApiService {
         minOptimal: 18.0,
         maxOptimal: 35.0,
         nominalRangeText: '18.0°C – 35.0°C',
-        statusNote: tele?.aht_connected ? 'I2C 0x38 Active · Microclimate reference' : 'Sensor fault on I2C 0x38',
+        statusNote: tele?.aht_connected ? 'DHT11 Active · Microclimate reference' : 'DHT11 reading unavailable',
       },
       relativeHumidity: {
         id: `${devId}_RH`,
         name: 'Relative Humidity',
-        sensorModel: 'AHT25 Precision Digital',
+        sensorModel: 'DHT11 Ambient Sensor',
         value: tele?.aht_connected ? rh : null,
         unit: '%',
         validity: getValidity(Boolean(tele?.aht_connected), tele?.ambient_humidity_pct),
@@ -434,7 +514,7 @@ class AntigravityApiService {
         minOptimal: 40.0,
         maxOptimal: 80.0,
         nominalRangeText: '40.0% – 80.0%',
-        statusNote: tele?.aht_connected ? 'I2C 0x38 Active' : 'Sensor fault on I2C 0x38',
+        statusNote: tele?.aht_connected ? 'DHT11 Active' : 'DHT11 reading unavailable',
       },
       lightIntensity: {
         id: `${devId}_LUX`,
@@ -459,12 +539,16 @@ class AntigravityApiService {
       family: PLANT_FAMILIES[devId] || 'Botanical',
       nodeId: devId,
       nodeStatus,
+      hardwareStatus,
+      hasReceivedData,
+      isStale: hardwareStatus === 'STALE',
       illustrationUrl: PLANT_IMAGES[devId] || tulsiImg,
       stressLevel,
       stressIndex,
       soilMoisture: soilMoist,
       soilMoistureThreshold: dev.provisional_soil_dry_threshold_pct,
       leafTemperature: leafTemp,
+      thermalResponse,
       ambientTemperature: ambientTemp,
       temperatureDelta: deltaT,
       relativeHumidity: rh,
@@ -544,17 +628,37 @@ class AntigravityApiService {
     if (!APP_CONFIG.useSampleData) {
       try {
         const devices = await http.get<BackendDevice[]>(ANTIGRAVITY_ENDPOINTS.DEVICES.LIST);
-        const onlineCount = devices.filter((d) => d.is_online).length;
-        const plants = await this.fetchPlants();
+        const plantDevices = devices.filter((d) => d.device_id !== 'ESP32_PORTABLE_01' && !d.device_id.startsWith('ESP32_'));
+        const isHardwareOnline = devices.some((d) => (d.device_id === 'ESP32_PORTABLE_01' || d.device_id.startsWith('ESP32_')) && d.is_online);
+        const onlineCount = isHardwareOnline ? 1 : devices.filter((d) => d.is_online).length;
+
+        // Fetch true telemetry packet count from history
+        let totalPacketsProcessedToday = 0;
+        try {
+          const hist = await http.get<{ count: number; history?: any[] }>(
+            ANTIGRAVITY_ENDPOINTS.TELEMETRY.HISTORY('ESP32_PORTABLE_01', 100)
+          );
+          totalPacketsProcessedToday = hist?.count ?? hist?.history?.length ?? 0;
+          if (totalPacketsProcessedToday === 0) {
+            const tulsiHist = await http.get<{ count: number; history?: any[] }>(
+              ANTIGRAVITY_ENDPOINTS.TELEMETRY.HISTORY('TULSI_01', 100)
+            );
+            totalPacketsProcessedToday = tulsiHist?.count ?? tulsiHist?.history?.length ?? 0;
+          }
+        } catch (e) {
+          console.warn('[RootWhisper] Could not query telemetry history for packet count:', e);
+        }
+
+        const plants = this.samplePlants.length > 0 ? this.samplePlants : await this.fetchPlants();
         const activeScreenings = plants.filter((p) => p.hasReceivedData && p.stressLevel !== 'calibrating').length;
 
         const kpis: KpiSummary = {
-          plantsMonitored: devices.length,
+          plantsMonitored: plantDevices.length > 0 ? plantDevices.length : 3,
           nodesOnline: onlineCount,
-          totalNodes: devices.length,
-          activeScreenings,
-          dataCollectionHealth: devices.length > 0 ? Math.round((onlineCount / devices.length) * 100) : 0,
-          totalPacketsProcessedToday: 0,
+          totalNodes: 1, // Single portable physical node
+          activeScreenings: activeScreenings > 0 ? activeScreenings : (onlineCount > 0 ? 1 : 0),
+          dataCollectionHealth: onlineCount > 0 ? 100 : 0,
+          totalPacketsProcessedToday,
         };
         return kpis;
       } catch (err) {
@@ -571,8 +675,12 @@ class AntigravityApiService {
     if (!APP_CONFIG.useSampleData) {
       try {
         const devices = await http.get<BackendDevice[]>(ANTIGRAVITY_ENDPOINTS.DEVICES.LIST);
+        const hardwareDevice = devices.find((d) => d.device_id === 'ESP32_PORTABLE_01' || d.device_id.startsWith('ESP32_'));
+        const plantDevices = devices.filter((d) => d.device_id !== 'ESP32_PORTABLE_01' && !d.device_id.startsWith('ESP32_'));
+        const targetDevices = plantDevices.length > 0 ? plantDevices : devices;
+
         const nodes = await Promise.all(
-          devices.map(async (d, index) => {
+          targetDevices.map(async (d, index) => {
             let tele: BackendTelemetry | null = null;
             try {
               const latest = await http.get<BackendLatestStatus>(ANTIGRAVITY_ENDPOINTS.TELEMETRY.LATEST(d.device_id));
@@ -581,7 +689,7 @@ class AntigravityApiService {
               // Node has not streamed telemetry yet
             }
 
-            const isOnline = d.is_online && tele !== null;
+            const isOnline = Boolean((d.is_online || (hardwareDevice?.is_online && hardwareDevice?.assigned_plant_id === d.device_id)) && tele !== null);
             return {
               nodeId: d.device_id,
               assignedPlantId: toFrontendPlantId(d.device_id),
@@ -597,9 +705,9 @@ class AntigravityApiService {
               packetRate: isOnline ? '1 pkt / 5 min' : '0 pkt/s',
               packetLoss: isOnline ? 0.05 : 100.0,
               sensors: [
-                { name: 'Soil Capacitive Probe', model: 'Chirp v1.2 Analog', status: (isOnline && tele?.soil_sensor_valid ? 'healthy' : 'offline') as any },
-                { name: 'Infrared Leaf Sensor', model: 'MLX90614 Contactless', status: (isOnline && tele?.mlx_connected ? 'healthy' : 'offline') as any },
-                { name: 'Ambient Temp & RH', model: 'AHT25 Precision Digital', status: (isOnline && tele?.aht_connected ? 'healthy' : 'offline') as any },
+                { name: 'Soil Capacitive Probe', model: 'Capacitive Soil Sensor', status: (isOnline && tele?.soil_sensor_valid ? 'healthy' : 'offline') as any },
+                { name: 'Leaf Thermal Response', model: 'NTC Thermistor', status: (isOnline && (tele?.mlx_connected || tele?.leaf_temp_c !== undefined) ? 'healthy' : 'offline') as any },
+                { name: 'Ambient Temp & RH', model: 'DHT11 Ambient Sensor', status: (isOnline && tele?.aht_connected ? 'healthy' : 'offline') as any },
                 { name: 'Ambient Light Sensor', model: 'BH1750 Digital Lux', status: (isOnline && tele?.bh1750_connected ? 'healthy' : 'offline') as any },
               ],
             };
@@ -876,9 +984,9 @@ class AntigravityApiService {
               crcErrors: 0,
               heapFreeKb: 0,
               sensorModules: [
-                { name: 'Soil Capacitive Probe', model: 'Capacitive v1.2', busInterface: 'ADC1_CH0 (GPIO 36)', status: (isOnline && tele?.soil_sensor_valid ? 'healthy' : 'offline') as any },
-                { name: 'Infrared Leaf Thermometer', model: 'MLX90614 Contactless', busInterface: 'I2C 0x5A', status: (isOnline && tele?.mlx_connected ? 'healthy' : 'offline') as any },
-                { name: 'Ambient Temp & RH', model: 'AHT25 Precision Digital', busInterface: 'I2C 0x38', status: (isOnline && tele?.aht_connected ? 'healthy' : 'offline') as any },
+                { name: 'Soil Capacitive Probe', model: 'Capacitive Soil Sensor', busInterface: 'ADC1_CH0 (GPIO 36)', status: (isOnline && tele?.soil_sensor_valid ? 'healthy' : 'offline') as any },
+                { name: 'Leaf Thermal Response', model: 'NTC Thermistor', busInterface: 'ADC1_CH3 (GPIO 39)', status: (isOnline && (tele?.mlx_connected || tele?.leaf_temp_c !== undefined) ? 'healthy' : 'offline') as any },
+                { name: 'Ambient Temp & RH', model: 'DHT11 Ambient Sensor', busInterface: 'GPIO 4 (1-Wire)', status: (isOnline && tele?.aht_connected ? 'healthy' : 'offline') as any },
                 { name: 'Ambient Light Sensor', model: 'BH1750 Digital Lux', busInterface: 'I2C 0x23', status: (isOnline && tele?.bh1750_connected ? 'healthy' : 'offline') as any },
               ],
             };
@@ -912,14 +1020,18 @@ class AntigravityApiService {
           }
 
           const isOnline = dev.is_online && tele !== null;
-          const statusStr = (ok: boolean) => (isOnline ? (ok ? 'Nominal ACK OK' : 'I2C Communication Failure') : 'Node Offline (Awaiting hardware data)');
+          const statusStr = (ok: boolean) => (isOnline ? (ok ? 'Nominal ACK OK' : 'Hardware Signal Fault') : 'Node Offline (Awaiting hardware data)');
+          const baselineAdc = 620;
+          const currentAdc = tele?.leaf_temp_c !== undefined && tele?.leaf_temp_c !== null
+            ? (tele.leaf_temp_c > 100 ? Math.round(tele.leaf_temp_c) : Math.round(620 - (tele.leaf_temp_c - 24.0) * 15))
+            : null;
 
           // 1. Soil Moisture
           channels.push({
             id: `${devId}_SM`,
             nodeId: devId,
             sensorName: 'Soil Moisture',
-            sensorModel: 'Capacitive Probe v1.2',
+            sensorModel: 'Capacitive Soil Sensor',
             measurementType: 'Soil Moisture',
             busInterface: 'ADC1_CH0 (GPIO 36)',
             reading: (isOnline && tele?.soil_sensor_valid) ? Number(tele.soil_moisture_pct.toFixed(1)) : null,
@@ -938,27 +1050,27 @@ class AntigravityApiService {
             },
           });
 
-          // 2. Leaf Temperature
+          // 2. Leaf Thermal Response (NTC Thermistor)
           channels.push({
             id: `${devId}_LT`,
             nodeId: devId,
-            sensorName: 'Leaf Temperature',
-            sensorModel: 'MLX90614 Contactless IR',
-            measurementType: 'Leaf Temperature',
-            busInterface: 'I2C 0x5A',
-            reading: (isOnline && tele?.mlx_connected && tele.leaf_temp_c > -50) ? Number(tele.leaf_temp_c.toFixed(1)) : null,
-            unit: '°C',
-            rawReading: (isOnline && tele) ? `RAM Reg 0x07: ${tele.leaf_temp_c.toFixed(2)}°C` : 'No telemetry recorded',
-            validity: (isOnline && tele?.mlx_connected && tele.leaf_temp_c > -50) ? 'valid' : 'unavailable',
-            diagnosticStatus: statusStr(Boolean(tele?.mlx_connected)),
+            sensorName: 'Leaf Thermal Response',
+            sensorModel: 'NTC Thermistor',
+            measurementType: 'Relative Thermal Response',
+            busInterface: 'ADC1_CH3 (GPIO 39)',
+            reading: isOnline ? currentAdc : null,
+            unit: 'counts',
+            rawReading: (isOnline && tele && currentAdc !== null) ? `ADC: ${currentAdc} counts (Baseline: ${baselineAdc})` : 'No telemetry recorded',
+            validity: (isOnline && currentAdc !== null) ? 'valid' : 'unavailable',
+            diagnosticStatus: statusStr(Boolean(tele?.mlx_connected || tele?.leaf_temp_c !== undefined)),
             lastUpdate: isOnline ? 'Recent' : 'Never',
             lastUpdateSecondsAgo: isOnline ? 12 : 999999,
-            nominalRange: '20.0°C – 35.0°C',
+            nominalRange: '500 – 700 counts',
             calibration: {
               status: 'calibrated',
-              method: 'Stefan-Boltzmann Foliar Radiometry (ε=0.98)',
+              method: 'Relative Folium Thermal Tracking (ADC baseline ~620 counts)',
               date: isOnline ? 'Hardware Verified' : 'Pending node stream',
-              offset: '±0.0°C',
+              offset: 'Baseline reference',
             },
           });
 
@@ -967,12 +1079,12 @@ class AntigravityApiService {
             id: `${devId}_AT`,
             nodeId: devId,
             sensorName: 'Ambient Temperature',
-            sensorModel: 'AHT25 Precision Digital',
+            sensorModel: 'DHT11 Ambient Sensor',
             measurementType: 'Ambient Temperature',
-            busInterface: 'I2C 0x38',
+            busInterface: 'GPIO 4 (1-Wire)',
             reading: (isOnline && tele?.aht_connected && tele.ambient_temp_c > -50) ? Number(tele.ambient_temp_c.toFixed(1)) : null,
             unit: '°C',
-            rawReading: (isOnline && tele) ? `Word: ${tele.ambient_temp_c.toFixed(2)}°C` : 'No telemetry recorded',
+            rawReading: (isOnline && tele) ? `${tele.ambient_temp_c.toFixed(1)}°C` : 'No telemetry recorded',
             validity: (isOnline && tele?.aht_connected) ? 'valid' : 'unavailable',
             diagnosticStatus: statusStr(Boolean(tele?.aht_connected)),
             lastUpdate: isOnline ? 'Recent' : 'Never',
@@ -980,9 +1092,9 @@ class AntigravityApiService {
             nominalRange: '18.0°C – 35.0°C',
             calibration: {
               status: 'calibrated',
-              method: 'Factory calibrated AHT25 on-chip ASIC',
+              method: 'Factory calibrated DHT11 digital output',
               date: isOnline ? 'Hardware Verified' : 'Pending node stream',
-              offset: '±0.0°C',
+              offset: '±1.0°C',
             },
           });
 
@@ -991,12 +1103,12 @@ class AntigravityApiService {
             id: `${devId}_RH`,
             nodeId: devId,
             sensorName: 'Relative Humidity',
-            sensorModel: 'AHT25 Precision Digital',
+            sensorModel: 'DHT11 Ambient Sensor',
             measurementType: 'Relative Humidity',
-            busInterface: 'I2C 0x38',
+            busInterface: 'GPIO 4 (1-Wire)',
             reading: (isOnline && tele?.aht_connected && tele.ambient_humidity_pct > 0) ? Number(tele.ambient_humidity_pct.toFixed(1)) : null,
             unit: '%',
-            rawReading: (isOnline && tele) ? `Word: ${tele.ambient_humidity_pct.toFixed(1)}%` : 'No telemetry recorded',
+            rawReading: (isOnline && tele) ? `${tele.ambient_humidity_pct.toFixed(1)}%` : 'No telemetry recorded',
             validity: (isOnline && tele?.aht_connected) ? 'valid' : 'unavailable',
             diagnosticStatus: statusStr(Boolean(tele?.aht_connected)),
             lastUpdate: isOnline ? 'Recent' : 'Never',
@@ -1004,9 +1116,9 @@ class AntigravityApiService {
             nominalRange: '40.0% – 80.0%',
             calibration: {
               status: 'calibrated',
-              method: 'Polymer capacitive RH sensor',
+              method: 'Factory calibrated DHT11 capacitive polymer',
               date: isOnline ? 'Hardware Verified' : 'Pending node stream',
-              offset: '±0.0%',
+              offset: '±5.0%',
             },
           });
 

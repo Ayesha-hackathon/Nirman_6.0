@@ -10,7 +10,6 @@ import { PlantProfileHeader } from './PlantProfileHeader';
 import { SensorCardsGrid } from './SensorCardsGrid';
 import { AiBaselinePanel } from './AiBaselinePanel';
 import { HistoricalCharts } from './HistoricalCharts';
-import { EnvironmentalContextPanel } from './EnvironmentalContextPanel';
 import { ArrowLeft, RefreshCw, Activity, Droplets } from 'lucide-react';
 
 interface PlantMonitoringViewProps {
@@ -127,12 +126,6 @@ export const PlantMonitoringView: React.FC<PlantMonitoringViewProps> = ({
       {/* 5. Historical Trends: 1h, 24h, 7d, 30d */}
       <HistoricalCharts
         plantId={selectedPlant.id}
-      />
-
-      {/* 6. Environmental Chamber Context Panel */}
-      <EnvironmentalContextPanel
-        plant={selectedPlant}
-        environment={environment}
       />
     </div>
   );

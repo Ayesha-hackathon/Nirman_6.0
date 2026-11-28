@@ -29,7 +29,7 @@ export const AiScreeningSummary: React.FC<AiScreeningSummaryProps> = ({
             </span>
           </div>
           <p className="text-xs text-[#78847C] mt-0.5">
-            Species-calibrated Crop Water Stress Index (CWSI) derived from real-time radiometric leaf thermometry.
+            Species-calibrated Crop Water Stress Index (CWSI) derived from relative thermal response and environmental indicators.
           </p>
         </div>
 
@@ -43,7 +43,7 @@ export const AiScreeningSummary: React.FC<AiScreeningSummaryProps> = ({
       <div className="space-y-4">
         {plants.map((plant) => {
           const isStress = plant.stressLevel === 'mild_stress' || plant.stressLevel === 'high_stress';
-          const hasData = plant.hasReceivedData !== false && plant.leafTemperature !== null;
+          const hasData = plant.hasReceivedData !== false && (plant.leafTemperature !== null || plant.thermalResponse?.currentAdc !== null);
 
           return (
             <div

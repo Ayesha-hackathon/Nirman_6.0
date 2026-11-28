@@ -54,7 +54,7 @@ export const NodeConnectionOverview: React.FC<NodeConnectionOverviewProps> = ({
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-base font-semibold text-[#123B36] tracking-tight">
-              ESP32 Sensor Node Telemetry & Mesh Fleet
+              ESP32 Sensor Nodes
             </h2>
             <span
               className={`px-2 py-0.5 rounded text-[10px] font-mono font-medium ${
@@ -67,7 +67,7 @@ export const NodeConnectionOverview: React.FC<NodeConnectionOverviewProps> = ({
             </span>
           </div>
           <p className="text-xs text-[#78847C] mt-0.5">
-            Distributed edge nodes transmitting radiometric IR leaf thermometry, I2C substrate capacitance, and PAR light.
+            Real-time hardware status and telemetry streams for each monitored plant.
           </p>
         </div>
 
@@ -77,7 +77,7 @@ export const NodeConnectionOverview: React.FC<NodeConnectionOverviewProps> = ({
               onClick={onOpenDiagnostics}
               className="py-1 px-3 rounded text-xs font-medium bg-[#D9F0EA] text-[#123B36] hover:bg-[#123B36] hover:text-white transition-colors cursor-pointer border border-[#55B6A3]/50"
             >
-              Open Diagnostics Centre →
+              Open Diagnostics →
             </button>
           )}
         </div>

@@ -78,7 +78,7 @@ export const DiagnosticStateSimulator: React.FC<DiagnosticStateSimulatorProps> =
           </p>
         </button>
 
-        {/* Preset 2: Corrupt -99.0°C */}
+        {/* Preset 2: Sensor Fault */}
         <button
           onClick={() => onSelectPreset('sensor-error-99')}
           className={`p-2 rounded-lg border text-left transition-all cursor-pointer ${
@@ -89,10 +89,10 @@ export const DiagnosticStateSimulator: React.FC<DiagnosticStateSimulatorProps> =
         >
           <div className="flex items-center gap-1.5 text-xs font-semibold text-[#C95D58]">
             <AlertOctagon className="w-3.5 h-3.5" />
-            <span>-99.0°C Error State</span>
+            <span>Sensor Fault State</span>
           </div>
           <p className="text-[10px] text-[#78847C] mt-0.5 leading-tight">
-            MLX90614 fault on HIBISCUS_01 triggers SENSOR ERROR.
+            NTC/DHT sensor hardware fault triggers SENSOR ERROR.
           </p>
         </button>
 

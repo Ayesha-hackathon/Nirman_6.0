@@ -12,6 +12,7 @@ class Device(Base):
     plant_name = Column(String(100), nullable=False)
     species = Column(String(100), nullable=False)
     description = Column(String(255), nullable=True)
+    assigned_plant_id = Column(String(50), nullable=True, default="TULSI_01")
 
     # Calibration parameters per probe
     soil_dry_adc = Column(Integer, default=3200)
@@ -33,6 +34,7 @@ class Device(Base):
             "plant_name": self.plant_name,
             "species": self.species,
             "description": self.description,
+            "assigned_plant_id": self.assigned_plant_id or (self.device_id if self.device_id in ["TULSI_01", "HIBISCUS_01", "MONEYPLANT_01"] else "TULSI_01"),
             "soil_dry_adc": self.soil_dry_adc,
             "soil_wet_adc": self.soil_wet_adc,
             "provisional_soil_dry_threshold_pct": self.provisional_soil_dry_threshold_pct,

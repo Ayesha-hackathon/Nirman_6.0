@@ -34,19 +34,19 @@ export const PlantProfileHeader: React.FC<PlantProfileHeaderProps> = ({
   const isInvalid = dataState === 'invalid';
 
   const connectionStatus = isOffline
-    ? 'Disconnected (Node Offline)'
+    ? 'Disconnected'
     : isStale
-    ? 'Degraded (Stale)'
+    ? 'Stale (>40m)'
     : isInvalid
-    ? 'Warning (Bad Packets)'
+    ? 'Sensor Error'
     : 'Connected & Streaming';
 
   const lastReceived = isOffline
-    ? 'Awaiting first telemetry packet'
+    ? 'Waiting for readings'
     : isStale
-    ? '42 minutes ago (Stale heartbeat)'
+    ? '42 minutes ago'
     : isInvalid
-    ? 'CRC Mismatch'
+    ? 'Data Error'
     : plant.lastUpdated;
 
   return (
@@ -153,16 +153,16 @@ export const PlantProfileHeader: React.FC<PlantProfileHeaderProps> = ({
             </div>
           </div>
 
-          {/* Physical Edge Node Integration Status */}
+          {/* Portable ESP32 Sensor Node Status */}
           <div className="p-3 rounded-lg bg-white border border-[#D4E7E1] space-y-1.5">
             <div className="flex items-center justify-between text-[11px] font-medium text-[#78847C]">
-              <span>Hardware Fleet Channel:</span>
+              <span>Hardware Configuration:</span>
               <span className="font-mono text-[10px] text-[#087E75] font-semibold bg-[#EDF7F4] px-1.5 py-0.5 rounded border border-[#55B6A3]/30">
-                802.11 b/g/n Mesh
+                Portable ESP32 Node
               </span>
             </div>
             <div className="flex items-center justify-between text-xs font-mono">
-              <span className="text-[#26342D] font-semibold">Node {plant.nodeId}</span>
+              <span className="text-[#26342D] font-semibold">Sequential Monitoring</span>
               <span
                 className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                   plant.hasReceivedData
@@ -170,7 +170,7 @@ export const PlantProfileHeader: React.FC<PlantProfileHeaderProps> = ({
                     : 'bg-[#FFF8EB] text-[#C58A35] border border-[#C58A35]/30'
                 }`}
               >
-                {plant.hardwareStatus || 'WAITING FOR FIRST DATA'}
+                {plant.hardwareStatus || 'WAITING FOR READINGS'}
               </span>
             </div>
           </div>

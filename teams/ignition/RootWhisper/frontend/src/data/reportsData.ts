@@ -41,7 +41,7 @@ export const REPORT_CATEGORIES: ReportConfig[] = [
     id: 'sensor-history',
     title: 'Sensor Data History & Telemetry Audit',
     subtitle: 'High-density multi-channel time-series readings and statistical distributions',
-    description: 'Historical records for capacitive soil moisture, MLX90614 IR leaf temperature, AHT25 ambient temperature/humidity, and BH1750 lux.',
+    description: 'Historical records for capacitive soil moisture, NTC leaf thermal sensor, DHT11 ambient temperature/humidity, and BH1750 lux.',
     sampleNotice: 'SAMPLE REPORT · DATA DERIVED FROM SYNTHETIC BENCHMARK BUFFER',
   },
   {
@@ -55,7 +55,7 @@ export const REPORT_CATEGORIES: ReportConfig[] = [
     id: 'environmental-trend',
     title: 'Chamber Environmental Microclimate Report',
     subtitle: 'Phytotron vapor pressure deficit (VPD), photoperiod DLI, and stability analysis',
-    description: 'Audit of ambient atmospheric boundary conditions, diurnal thermal cycles, relative humidity equilibrium, and airflow distribution.',
+    description: 'Audit of ambient microclimate conditions, diurnal thermal cycles, relative humidity equilibrium, and vapor pressure deficit.',
     sampleNotice: 'SAMPLE REPORT · FACILITY DATA DERIVED FROM CHAMBER A-4 SIMULATION',
   },
   {
@@ -79,7 +79,7 @@ export const REPORT_SUMMARIES = {
     { label: 'Total Telemetry Points', value: '162,660', subtext: '5 channels × 3 nodes × 10,844', change: '99.88% valid' },
     { label: 'Data Validity Rate', value: '99.85%', subtext: '0.12% dropped or stale', change: 'Meets ISO 17025' },
     { label: 'Soil Moisture Range', value: '32.1% – 64.5%', subtext: 'Capacitive analog probe v1.2', change: '±0.8% accuracy' },
-    { label: 'Leaf Temp Range', value: '22.8°C – 27.4°C', subtext: 'MLX90614 Contactless IR', change: 'Zero unhandled faults' },
+    { label: 'Leaf Thermal Response', value: '560 – 635 counts', subtext: 'NTC Thermistor', change: 'Trend: Stable' },
   ],
   'ai-screening': [
     { label: 'Total Screenings Evaluated', value: '864 runs', subtext: '15-minute evaluation cadence', change: '100% coverage' },
@@ -150,18 +150,18 @@ export const REPORT_TABLE_ROWS = {
       status: 'Calibrated',
     },
     {
-      channel: 'Leaf Temperature (°C)',
-      model: 'MLX90614 Contactless IR',
-      mean: '24.8°C',
-      min: '23.1°C',
-      max: '27.1°C',
-      stdDev: '±1.42°C',
+      channel: 'Leaf Thermal Response (counts)',
+      model: 'NTC Thermistor',
+      mean: '610 counts',
+      min: '560 counts',
+      max: '635 counts',
+      stdDev: '±18 counts',
       dataValidity: '99.88% Valid',
-      status: 'Calibrated (ε=0.98)',
+      status: 'Calibrated (Baseline ~620)',
     },
     {
       channel: 'Ambient Temperature (°C)',
-      model: 'AHT25 Precision Digital',
+      model: 'DHT11 Ambient Sensor',
       mean: '24.2°C',
       min: '23.8°C',
       max: '24.6°C',
@@ -171,7 +171,7 @@ export const REPORT_TABLE_ROWS = {
     },
     {
       channel: 'Relative Humidity (%)',
-      model: 'AHT25 Precision Digital',
+      model: 'DHT11 Ambient Sensor',
       mean: '58.8%',
       min: '56.2%',
       max: '61.4%',
@@ -243,8 +243,6 @@ export const REPORT_TABLE_ROWS = {
       humidity: '57.5% – 59.8%',
       vpd: '1.20 – 1.28 kPa',
       parLight: '380 µmol/m²/s',
-      co2: '445 ppm',
-      airflow: '0.24 m/s',
       evaluation: 'Optimal for active transpiration and photosynthesis',
     },
     {
@@ -253,8 +251,6 @@ export const REPORT_TABLE_ROWS = {
       humidity: '66.0% – 68.5%',
       vpd: '0.82 – 0.90 kPa',
       parLight: '0 µmol/m²/s',
-      co2: '510 ppm',
-      airflow: '0.15 m/s',
       evaluation: 'Nominal dark respiration; low hydraulic tension on xylem',
     },
   ],
@@ -355,9 +351,9 @@ export function generateReportCsv(
   }
 
   if (category === 'environmental-trend') {
-    const headers = 'Period,AmbientTempRange,HumidityRange,VpdRange,PAR_Light,CO2_ppm,Airflow_m_s,PhysiologicalEvaluation';
+    const headers = 'Period,AmbientTempRange,HumidityRange,VpdRange,PAR_Light,PhysiologicalEvaluation';
     const rows = REPORT_TABLE_ROWS['environmental-trend'].map((r) =>
-      `"${r.period}","${r.ambientTemp}","${r.humidity}","${r.vpd}","${r.parLight}","${r.co2}","${r.airflow}","${r.evaluation}"`
+      `"${r.period}","${r.ambientTemp}","${r.humidity}","${r.vpd}","${r.parLight}","${r.evaluation}"`
     );
     return metaHeader + headers + '\n' + rows.join('\n');
   }

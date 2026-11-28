@@ -5,12 +5,11 @@
 
 import React from 'react';
 import { HeaderBanner } from '../components/dashboard/HeaderBanner';
+import { PlatformPurposeCard } from '../components/dashboard/PlatformPurposeCard';
 import { KpiOverview } from '../components/dashboard/KpiOverview';
+import { AiScreeningEntryPoint } from '../components/dashboard/AiScreeningEntryPoint';
 import { PlantCardGrid } from '../components/dashboard/PlantCardGrid';
-import { SensorTrendChart } from '../components/dashboard/SensorTrendChart';
-import { AiScreeningSummary } from '../components/dashboard/AiScreeningSummary';
 import { EnvironmentalOverview } from '../components/dashboard/EnvironmentalOverview';
-import { NodeConnectionOverview } from '../components/dashboard/NodeConnectionOverview';
 import { RecentActivity } from '../components/dashboard/RecentActivity';
 import {
   PlantTelemetry,
@@ -38,7 +37,6 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   kpis,
   nodes,
   activityLogs,
-  timeSeries,
   onViewDetails,
   onNavigateTab,
 }) => {
@@ -47,7 +45,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   ).length;
 
   return (
-    <>
+    <div className="space-y-6">
       {/* Header Banner */}
       <section id="dashboard">
         <HeaderBanner
@@ -56,7 +54,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         />
       </section>
 
-      {/* 4 Compact KPI Cards */}
+      {/* Platform Purpose Explanation */}
+      <section>
+        <PlatformPurposeCard onLearnMore={() => onNavigateTab('ai-screening')} />
+      </section>
+
+      {/* KPI Cards */}
       <section>
         <KpiOverview
           kpis={kpis}
@@ -65,7 +68,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         />
       </section>
 
-      {/* 3 Premium Plant Cards */}
+      {/* AI Screening Discovery Entry Point */}
+      <section>
+        <AiScreeningEntryPoint
+          plants={plants}
+          onNavigateToScreening={() => onNavigateTab('ai-screening')}
+        />
+      </section>
+
+      {/* Monitored Plant Profiles */}
       <section id="plants">
         <PlantCardGrid
           plants={plants}
@@ -73,36 +84,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         />
       </section>
 
-      {/* Environmental Chamber Overview */}
+      {/* Ambient Conditions (DHT11 & BH1750) */}
       <section>
         <EnvironmentalOverview environment={environment} />
       </section>
 
-      {/* Multi-Metric Sensor Trend Chart */}
-      <section>
-        <SensorTrendChart data={timeSeries} />
-      </section>
-
-      {/* AI Screening Summary (Adaptive Fingerprinting & CWSI) */}
-      <section id="ai-screening">
-        <AiScreeningSummary
-          plants={plants}
-          onSelectPlant={onViewDetails}
-        />
-      </section>
-
-      {/* Node Connection Overview (ESP32 Fleet) */}
-      <section id="esp32-nodes">
-        <NodeConnectionOverview
-          nodes={nodes}
-          onOpenDiagnostics={() => onNavigateTab('sensor-diagnostics')}
-        />
-      </section>
-
-      {/* Recent System Activity Log */}
-      <section id="irrigation">
+      {/* Recent Activity Log */}
+      <section id="activity">
         <RecentActivity events={activityLogs} />
       </section>
-    </>
+    </div>
   );
 };

@@ -160,35 +160,65 @@ export const PlantDetailModal: React.FC<PlantDetailModalProps> = ({
                 </div>
               </div>
 
-              {/* Fingerprint Benchmarks */}
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="p-3 rounded-lg bg-[#F5FAF8] border border-[#D4E7E1]">
-                  <p className="text-[10px] text-[#78847C] uppercase font-semibold">
-                    Hydrated Baseline ΔT
-                  </p>
-                  <p className="text-base font-bold font-mono text-[#123B36] mt-0.5">
-                    {plant.physiologicalFingerprint.baselineLeafDelta}°C
-                  </p>
-                  <p className="text-[10px] text-[#78847C] mt-1">
-                    Normal cooling differential
-                  </p>
+              {/* Leaf Thermal Response Box */}
+              <div className="p-4 rounded-xl bg-[#F5FAF8] border border-[#CCE2DB] space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <Activity className="w-4 h-4 text-[#087E75]" />
+                    <span className="text-xs font-semibold text-[#123B36]">Leaf Thermal Response</span>
+                  </div>
+                  <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-[#D9F0EA] text-[#087E75] border border-[#55B6A3]/30">
+                    NTC Sensor
+                  </span>
                 </div>
 
-                <div className="p-3 rounded-lg bg-[#F5FAF8] border border-[#D4E7E1]">
-                  <p className="text-[10px] text-[#78847C] uppercase font-semibold">
-                    Current Measured ΔT
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs pt-1">
+                  <div>
+                    <span className="text-[10px] text-[#78847C] uppercase font-semibold block">
+                      Current ADC Reading
+                    </span>
+                    <p className="text-lg font-bold font-mono text-[#123B36] mt-0.5">
+                      {plant.thermalResponse?.currentAdc !== null && plant.thermalResponse?.currentAdc !== undefined
+                        ? plant.thermalResponse.currentAdc
+                        : 'N/A'}
+                    </p>
+                  </div>
+
+                  <div>
+                    <span className="text-[10px] text-[#78847C] uppercase font-semibold block">
+                      Baseline Reading
+                    </span>
+                    <p className="text-lg font-bold font-mono text-[#78847C] mt-0.5">
+                      {plant.thermalResponse?.baselineAdc !== null && plant.thermalResponse?.baselineAdc !== undefined
+                        ? plant.thermalResponse.baselineAdc
+                        : '620'}
+                    </p>
+                  </div>
+
+                  <div className="col-span-2 sm:col-span-1">
+                    <span className="text-[10px] text-[#78847C] uppercase font-semibold block">
+                      Detected Thermal Trend
+                    </span>
+                    <span
+                      className={`text-xs font-bold font-mono inline-block px-2 py-0.5 rounded mt-1 ${
+                        plant.thermalResponse?.trend === 'WARMER ↑'
+                          ? 'bg-[#FFF2F0] text-[#C95D58] border border-[#C95D58]/30'
+                          : plant.thermalResponse?.trend === 'COOLER ↓'
+                          ? 'bg-[#EBF5FB] text-[#2980B9] border border-[#2980B9]/30'
+                          : 'bg-[#D9F0EA] text-[#087E75] border border-[#55B6A3]/30'
+                      }`}
+                    >
+                      {plant.thermalResponse?.trend || 'STABLE'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-[#D9F0EA] space-y-0.5">
+                  <p className="text-xs font-mono text-[#26342D]">
+                    {plant.thermalResponse?.deltaDescription || 'ADC counts within baseline threshold.'}
                   </p>
-                  <p
-                    className={`text-base font-bold font-mono mt-0.5 ${
-                      plant.temperatureDelta !== null && plant.temperatureDelta > 1.5 ? 'text-[#C95D58]' : 'text-[#087E75]'
-                    }`}
-                  >
-                    {plant.temperatureDelta !== null
-                      ? (plant.temperatureDelta > 0 ? `+${plant.temperatureDelta.toFixed(1)}°C` : `${plant.temperatureDelta.toFixed(1)}°C`)
-                      : 'N/A'}
-                  </p>
-                  <p className="text-[10px] text-[#78847C] mt-1">
-                    T_leaf ({plant.leafTemperature !== null ? `${plant.leafTemperature}°C` : 'N/A'}) - T_air ({plant.ambientTemperature !== null ? `${plant.ambientTemperature}°C` : 'N/A'})
+                  <p className="text-[10px] text-[#78847C] italic">
+                    ADC values represent relative sensor response, not calibrated temperature.
                   </p>
                 </div>
               </div>
@@ -198,7 +228,7 @@ export const PlantDetailModal: React.FC<PlantDetailModalProps> = ({
           {/* Real-time Telemetry Metrics Table */}
           <div>
             <h3 className="text-xs font-semibold text-[#123B36] uppercase tracking-wider mb-2.5">
-              Live Edge Sensor Telemetry ({plant.nodeId})
+              Live Sensor Readings ({plant.code})
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div className="p-3 rounded-lg bg-[#F5FAF8] border border-[#D4E7E1]">
@@ -210,27 +240,46 @@ export const PlantDetailModal: React.FC<PlantDetailModalProps> = ({
                   {plant.soilMoisture !== null ? `${plant.soilMoisture.toFixed(1)}%` : 'N/A'}
                 </p>
                 <p className="text-[10px] text-[#78847C] mt-0.5">
-                  Threshold: {plant.soilMoistureThreshold}%
+                  Capacitive Sensor
+                </p>
+              </div>
+
+              <div className="p-3 rounded-lg bg-[#F5FAF8] border border-[#D4E7E1]">
+                <span className="text-[#78847C] text-[11px] flex items-center gap-1">
+                  <Activity className="w-3.5 h-3.5 text-[#087E75]" />
+                  Leaf Thermal
+                </span>
+                <p className="text-lg font-bold font-mono text-[#123B36] mt-1">
+                  {plant.thermalResponse?.currentAdc !== null && plant.thermalResponse?.currentAdc !== undefined
+                    ? `${plant.thermalResponse.currentAdc}`
+                    : 'N/A'}
+                  <span className="text-[10px] font-normal font-sans text-[#78847C] ml-1">counts</span>
+                </p>
+                <p className="text-[10px] text-[#78847C] mt-0.5">
+                  NTC Thermistor
                 </p>
               </div>
 
               <div className="p-3 rounded-lg bg-[#F5FAF8] border border-[#D4E7E1]">
                 <span className="text-[#78847C] text-[11px] flex items-center gap-1">
                   <Thermometer className="w-3.5 h-3.5 text-[#123B36]" />
-                  IR Leaf Temp
+                  Ambient Temp & RH
                 </span>
-                <p className="text-lg font-bold font-mono text-[#123B36] mt-1">
-                  {plant.leafTemperature !== null ? `${plant.leafTemperature.toFixed(1)}°C` : 'N/A'}
+                <p className="text-base font-bold font-mono text-[#123B36] mt-1 tabular-nums">
+                  {plant.ambientTemperature !== null ? `${plant.ambientTemperature.toFixed(1)}°C` : 'N/A'}
+                  <span className="text-xs font-normal font-sans text-[#78847C] ml-1.5">
+                    {plant.relativeHumidity !== null ? `${plant.relativeHumidity.toFixed(0)}%` : ''}
+                  </span>
                 </p>
                 <p className="text-[10px] text-[#78847C] mt-0.5">
-                  Contactless MLX90614
+                  DHT11 Sensor
                 </p>
               </div>
 
               <div className="p-3 rounded-lg bg-[#F5FAF8] border border-[#D4E7E1]">
                 <span className="text-[#78847C] text-[11px] flex items-center gap-1">
                   <Sun className="w-3.5 h-3.5 text-[#C58A35]" />
-                  Ambient Light
+                  Light Intensity
                 </span>
                 <p className="text-lg font-bold font-mono text-[#123B36] mt-1 tabular-nums">
                   {plant.lightIntensity !== null ? `${plant.lightIntensity.toLocaleString()} ` : 'N/A '}
@@ -240,19 +289,6 @@ export const PlantDetailModal: React.FC<PlantDetailModalProps> = ({
                   BH1750 Sensor
                 </p>
               </div>
-
-              <div className="p-3 rounded-lg bg-[#F5FAF8] border border-[#D4E7E1]">
-                <span className="text-[#78847C] text-[11px] flex items-center gap-1">
-                  <Activity className="w-3.5 h-3.5 text-[#087E75]" />
-                  Stomatal Proxy
-                </span>
-                <p className="text-lg font-bold font-mono text-[#123B36] mt-1 tabular-nums">
-                  {plant.stomatalConductanceProxy}
-                </p>
-                <p className="text-[10px] text-[#78847C] mt-0.5">
-                  mmol/m²s conductance
-                </p>
-              </div>
             </div>
           </div>
         </div>
@@ -260,7 +296,7 @@ export const PlantDetailModal: React.FC<PlantDetailModalProps> = ({
         {/* Footer Actions */}
         <div className="px-6 py-4 border-t border-[#D9F0EA] bg-[#F5FAF8] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="text-[11px] font-mono text-[#78847C]">
-            RSSI: {plant.wifiRssi !== null ? `${plant.wifiRssi} dBm` : 'N/A'} · Battery: {plant.batteryVoltage ? `${plant.batteryVoltage.toFixed(2)}V` : 'N/A'}
+            Profile: {plant.code} · Last Measurement: {plant.lastUpdated || 'Waiting for readings'}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -272,7 +308,7 @@ export const PlantDetailModal: React.FC<PlantDetailModalProps> = ({
                 }}
                 className="px-3 py-1.5 rounded-md text-xs font-semibold text-[#123B36] bg-[#D9F0EA] hover:bg-[#55B6A3]/40 transition-colors cursor-pointer"
               >
-                Open Full Monitoring Page
+                Open Monitoring
               </button>
             )}
 
@@ -282,7 +318,7 @@ export const PlantDetailModal: React.FC<PlantDetailModalProps> = ({
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-[#123B36] bg-white border border-[#D4E7E1] hover:border-[#55B6A3] transition-colors cursor-pointer disabled:opacity-50"
             >
               <Cpu className="w-3.5 h-3.5 text-[#087E75]" />
-              <span>{isScreening ? 'Screening...' : 'Trigger AI Screen'}</span>
+              <span>{isScreening ? 'Screening...' : 'Run AI Screen'}</span>
             </button>
 
             <button
@@ -291,7 +327,7 @@ export const PlantDetailModal: React.FC<PlantDetailModalProps> = ({
               className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold text-[#FFFFFF] bg-[#123B36] hover:bg-[#087E75] transition-colors cursor-pointer disabled:opacity-50 shadow-xs"
             >
               <Droplets className="w-3.5 h-3.5" />
-              <span>{isIrrigating ? 'Pulsing...' : 'Pulse Micro-Irrigation'}</span>
+              <span>{isIrrigating ? 'Pulsing...' : 'Pulse Irrigation'}</span>
             </button>
           </div>
         </div>

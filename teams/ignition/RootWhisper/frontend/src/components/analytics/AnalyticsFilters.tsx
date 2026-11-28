@@ -138,9 +138,9 @@ export const AnalyticsFilters: React.FC<AnalyticsFiltersProps> = ({
             className="w-full py-1 px-2.5 text-xs font-medium bg-[#EDF7F4] border border-[#D4E7E1] rounded-lg text-[#26342D] focus:outline-none focus:border-[#55B6A3] cursor-pointer"
           >
             <option value="all">All 5 Sensor Telemetry Streams</option>
-            <option value="leaf_temp">Leaf Temperature (MLX90614)</option>
+            <option value="leaf_temp">Leaf Thermal Response (NTC)</option>
             <option value="moisture">Soil Moisture (Capacitive)</option>
-            <option value="ambient">Ambient Temp & RH (AHT25)</option>
+            <option value="ambient">Ambient Temp & RH (DHT11)</option>
             <option value="light">Light Irradiance (BH1750)</option>
           </select>
         </div>

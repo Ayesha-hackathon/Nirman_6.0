@@ -35,7 +35,7 @@ export const AiBaselinePanel: React.FC<AiBaselinePanelProps> = ({ plant }) => {
             </span>
           </div>
           <p className="text-xs text-[#78847C] mt-0.5">
-            Continuously compares radiometric MLX90614 leaf temperature with species-specific energy balance expectations.
+            Continuously assesses species-specific energy balance and physiological thermal trends.
           </p>
         </div>
 
@@ -62,19 +62,23 @@ export const AiBaselinePanel: React.FC<AiBaselinePanelProps> = ({ plant }) => {
           </p>
         </div>
 
-        {/* 2. Observed Leaf Temperature */}
+        {/* 2. Observed Leaf Thermal Response */}
         <div className="p-3.5 rounded-lg bg-[#F5FAF8] border border-[#D4E7E1]">
           <span className="text-[11px] text-[#78847C] block font-medium">
-            Observed Leaf Temp
+            Observed Leaf Thermal ADC
           </span>
           <div className="flex items-baseline gap-1 mt-1">
             <span className="text-2xl font-bold font-mono text-[#26342D] tabular-nums">
-              {hasReceivedData ? `${aiBaseline.observedLeafTemp.toFixed(1)}` : 'N/A'}
+              {plant.thermalResponse?.currentAdc !== null && plant.thermalResponse?.currentAdc !== undefined
+                ? plant.thermalResponse.currentAdc
+                : (hasReceivedData ? `${aiBaseline.observedLeafTemp.toFixed(1)}` : 'N/A')}
             </span>
-            {hasReceivedData && <span className="text-xs font-mono text-[#78847C]">°C</span>}
+            <span className="text-xs font-mono text-[#78847C]">
+              {plant.thermalResponse?.currentAdc !== null && plant.thermalResponse?.currentAdc !== undefined ? 'counts' : '°C'}
+            </span>
           </div>
           <p className="text-[10px] text-[#78847C] mt-1 font-mono">
-            MLX90614 Contactless IR
+            NTC Sensor Response
           </p>
         </div>
 

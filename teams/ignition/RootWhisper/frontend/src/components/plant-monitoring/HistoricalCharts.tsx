@@ -97,7 +97,7 @@ export const HistoricalCharts: React.FC<HistoricalChartsProps> = ({ plantId }) =
             </span>
           </div>
           <p className="text-xs text-[#78847C] mt-0.5">
-            Synchronized readings across capacitive probe, MLX90614, AHT25, and BH1750 sensors.
+            Synchronized readings across capacitive probe, NTC thermal sensor, DHT11, and BH1750 sensors.
           </p>
         </div>
 
@@ -216,7 +216,7 @@ export const HistoricalCharts: React.FC<HistoricalChartsProps> = ({ plantId }) =
                 <Line
                   type="monotone"
                   dataKey="leafTemperature"
-                  name="Observed Leaf Temp (MLX90614)"
+                  name="Leaf Thermal Response (NTC)"
                   stroke="#C95D58"
                   strokeWidth={2.4}
                   dot={{ r: 3, fill: '#C95D58' }}
@@ -225,7 +225,7 @@ export const HistoricalCharts: React.FC<HistoricalChartsProps> = ({ plantId }) =
                 <Line
                   type="monotone"
                   dataKey="ambientTemperature"
-                  name="Ambient Chamber Temp (AHT25)"
+                  name="Ambient Chamber Temp (DHT11)"
                   stroke="#123B36"
                   strokeWidth={2}
                   dot={{ r: 2.5, fill: '#123B36' }}
@@ -286,7 +286,7 @@ export const HistoricalCharts: React.FC<HistoricalChartsProps> = ({ plantId }) =
                 <Line
                   type="monotone"
                   dataKey="relativeHumidity"
-                  name="Chamber RH (AHT25)"
+                  name="Chamber RH (DHT11)"
                   stroke="#78847C"
                   strokeWidth={2.2}
                   dot={{ r: 3, fill: '#78847C' }}

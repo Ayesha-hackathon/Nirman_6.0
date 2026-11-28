@@ -103,17 +103,17 @@ export const SensorTrendChart: React.FC<SensorTrendChartProps> = ({ data }) => {
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-base font-semibold text-[#123B36] tracking-tight">
-              Physiological & Environmental Dynamics
+              Sensor Trends
             </h2>
             <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-[#D9F0EA] text-[#087E75]">
               24-Hour Telemetry
             </span>
           </div>
           <p className="text-xs text-[#78847C] mt-0.5">
-            {metricMode === 'delta_temp' && 'Leaf-to-air differential (ΔT = T_leaf - T_ambient): key physiological fingerprint for stomatal closure.'}
-            {metricMode === 'moisture' && 'Continuous volumetric substrate moisture levels across capacitive rhizosphere probes.'}
-            {metricMode === 'cwsi' && 'Empirical Crop Water Stress Index: 0.0 (fully transpired) to 1.0 (complete stomatal shutdown).'}
-            {metricMode === 'ambient' && 'Chamber baseline microclimate tracking ambient temperature, humidity, and PAR light.'}
+            {metricMode === 'delta_temp' && 'Thermal response and leaf-to-air differential tracking stomatal dynamics.'}
+            {metricMode === 'moisture' && 'Substrate moisture levels across capacitive soil probes.'}
+            {metricMode === 'cwsi' && 'Crop Water Stress Index: 0.0 (optimal) to 1.0 (water stressed).'}
+            {metricMode === 'ambient' && 'Chamber ambient temperature, humidity, and light levels.'}
           </p>
         </div>
 

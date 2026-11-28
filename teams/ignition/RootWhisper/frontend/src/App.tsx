@@ -91,20 +91,20 @@ export default function App() {
     }
   };
 
-  // Check existing session on mount
+  // Check existing session on mount & immediately load live telemetry
   React.useEffect(() => {
     authApi
       .getMe()
       .then((user) => {
         setCurrentUser(user);
         setIsAuthChecking(false);
-        if (user) {
-          handleRefresh();
-        }
       })
       .catch(() => {
         setIsAuthChecking(false);
       });
+
+    // Unconditionally load live telemetry on mount so public GitHub Pages visitors immediately see live data
+    handleRefresh();
   }, []);
 
   const handleLogout = async () => {
@@ -113,10 +113,12 @@ export default function App() {
     showToast('Signed out of RootWhisper station.');
   };
 
-  // Sync KPIs whenever plant telemetry updates
+  // Sync KPIs, environment, and nodes whenever plant telemetry updates
   React.useEffect(() => {
     if (plants && plants.length > 0) {
       antigravityApi.fetchKpis().then((k) => setKpis(k)).catch(() => {});
+      antigravityApi.fetchEnvironment().then((env) => setEnvironment(env)).catch(() => {});
+      antigravityApi.fetchNodes().then((n) => setNodes(n)).catch(() => {});
     }
   }, [plants]);
 

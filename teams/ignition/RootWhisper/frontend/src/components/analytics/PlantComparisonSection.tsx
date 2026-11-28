@@ -67,11 +67,11 @@ export const PlantComparisonSection: React.FC<PlantComparisonSectionProps> = ({
             </span>
           </div>
           <p className="text-xs text-[#78847C] mt-0.5">
-            Inter-species physiological variance across capacitive probes, MLX90614 radiometric IR, AHT25, and BH1750 sensors.
+            Inter-species physiological variance across capacitive probes, NTC leaf thermal sensor, DHT11, and BH1750 sensors.
           </p>
         </div>
         <span className="text-xs font-mono text-[#78847C]">
-          Hardware: ESP32 Clustered Fleet
+          Hardware: Portable ESP32 Node
         </span>
       </div>
 

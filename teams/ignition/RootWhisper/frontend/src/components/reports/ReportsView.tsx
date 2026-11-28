@@ -294,12 +294,11 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ onBackToDashboard }) =
           </h3>
           <p className="text-xs sm:text-sm text-[#26342D] leading-relaxed">
             This report evaluates plant water-stress dynamics and environmental equilibrium within
-            RootWhisper Screening Chamber A-4 over the specified period (<span className="font-semibold">{dateRange}</span>).
-            Thermal screening incorporates non-contact radiometric infrared leaf temperatures (MLX90614)
-            calibrated for foliage cuticle emissivity ($\varepsilon=0.98$), contrasted against AHT25 ambient temperatures.
-            Soil moisture is measured via 1.5MHz capacitive analog impedance probes. Consistent with scientific screening
-            principles, soil moisture serves exclusively as supporting physiological evidence and is decoupled from
-            the primary thermodynamic leaf temperature expectation model.
+            RootWhisper Screening Station over the specified period (<span className="font-semibold">{dateRange}</span>).
+            Thermal screening incorporates leaf thermal response (NTC thermistor) relative to calibrated baseline ADC counts,
+            contrasted against DHT11 ambient microclimate conditions. Soil moisture is measured via capacitive analog impedance probes.
+            Consistent with scientific screening principles, soil moisture serves exclusively as supporting physiological evidence
+            and is decoupled from the primary thermodynamic leaf response model.
           </p>
         </div>
 
@@ -523,7 +522,6 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ onBackToDashboard }) =
                     <th className="py-2.5 px-3">RH %</th>
                     <th className="py-2.5 px-3">VPD</th>
                     <th className="py-2.5 px-3">PAR Lux</th>
-                    <th className="py-2.5 px-3">CO2</th>
                     <th className="py-2.5 px-3">Evaluation</th>
                   </tr>
                 </thead>
@@ -535,7 +533,6 @@ export const ReportsView: React.FC<ReportsViewProps> = ({ onBackToDashboard }) =
                       <td className="py-2.5 px-3 font-mono">{row.humidity}</td>
                       <td className="py-2.5 px-3 font-mono font-bold text-[#087E75]">{row.vpd}</td>
                       <td className="py-2.5 px-3 font-mono">{row.parLight}</td>
-                      <td className="py-2.5 px-3 font-mono">{row.co2}</td>
                       <td className="py-2.5 px-3 text-[#78847C]">{row.evaluation}</td>
                     </tr>
                   ))}

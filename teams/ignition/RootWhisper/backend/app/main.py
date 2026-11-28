@@ -16,10 +16,40 @@ from backend.app.routers import telemetry_router, devices_router, models_router,
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Initialize SQLite tables on startup (creates users and password_reset_tokens safely)
+    # Auto-backup and auto-migrate missing columns for PostgreSQL/Neon cloud compatibility
+    if engine.dialect.name == "postgresql":
+        with engine.begin() as conn:
+            from sqlalchemy import text
+            # 1. Back up Neon tables safely before any DDL modifications
+            try:
+                conn.execute(text("CREATE TABLE IF NOT EXISTS telemetry_readings_backup_pre_migration AS TABLE telemetry_readings;"))
+                conn.execute(text("CREATE TABLE IF NOT EXISTS devices_backup_pre_migration AS TABLE devices;"))
+                logger.info("Neon PostgreSQL pre-migration backup tables verified successfully.")
+            except Exception as e:
+                logger.warning(f"Neon pre-migration backup warning: {e}")
+
+            # 2. Add missing columns non-destructively
+            for col, col_t in [
+                ("plant_id", "VARCHAR(50)"),
+                ("ntc_adc", "FLOAT"),
+                ("ntc_baseline_adc", "FLOAT"),
+                ("ntc_delta_adc", "FLOAT"),
+                ("thermal_trend", "VARCHAR(30)"),
+            ]:
+                try:
+                    conn.execute(text(f"ALTER TABLE telemetry_readings ADD COLUMN IF NOT EXISTS {col} {col_t};"))
+                except Exception as e:
+                    logger.warning(f"Self-heal telemetry column {col}: {e}")
+            try:
+                conn.execute(text("ALTER TABLE devices ADD COLUMN IF NOT EXISTS assigned_plant_id VARCHAR(50) DEFAULT 'TULSI_01';"))
+                conn.execute(text("CREATE INDEX IF NOT EXISTS idx_plant_time ON telemetry_readings(plant_id, timestamp);"))
+            except Exception as e:
+                logger.warning(f"Self-heal devices/index: {e}")
+
+    # Initialize database tables on startup
     Base.metadata.create_all(bind=engine)
     
-    # Auto-seed the 3 monitored plant nodes if not already present
+    # Auto-seed the monitored plant nodes and portable ESP32 node if not already present
     db = SessionLocal()
     try:
         for dev_id, meta in ACTIVE_DEVICES.items():

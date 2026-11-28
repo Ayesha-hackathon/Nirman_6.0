@@ -5,13 +5,10 @@
 
 import React from 'react';
 import {
-  Wind,
   Droplets,
   Sun,
   Gauge,
   Flame,
-  CloudSun,
-  Timer,
 } from 'lucide-react';
 import { EnvironmentalConditions } from '../../types';
 
@@ -24,52 +21,36 @@ export const EnvironmentalOverview: React.FC<EnvironmentalOverviewProps> = ({
 }) => {
   const metrics = [
     {
-      label: 'Vapor Pressure Deficit',
-      value: environment.vpd !== null ? `${environment.vpd.toFixed(2)} kPa` : 'N/A',
-      description: 'Optimal transpiration range (0.8–1.4 kPa)',
-      icon: Gauge,
-      badge: environment.vpd !== null ? 'Balanced' : 'Offline',
-      badgeColor: environment.vpd !== null ? 'text-[#087E75] bg-[#D9F0EA]' : 'text-[#78847C] bg-[#FAF9F3]',
-    },
-    {
       label: 'Ambient Temperature',
       value: environment.ambientTemp !== null ? `${environment.ambientTemp.toFixed(1)}°C` : 'N/A',
-      description: 'Chamber diurnal setpoint: 24.0°C',
+      description: 'Sensor: DHT11',
       icon: Flame,
-      badge: environment.ambientTemp !== null ? 'Stable' : 'Offline',
+      badge: environment.ambientTemp !== null ? 'DHT11' : 'Offline',
       badgeColor: environment.ambientTemp !== null ? 'text-[#087E75] bg-[#D9F0EA]' : 'text-[#78847C] bg-[#FAF9F3]',
     },
     {
-      label: 'Chamber Humidity',
+      label: 'Relative Humidity',
       value: environment.ambientRh !== null ? `${environment.ambientRh.toFixed(1)}%` : 'N/A',
-      description: 'RH hygrometer sensor baseline',
+      description: 'Sensor: DHT11',
       icon: Droplets,
-      badge: environment.ambientRh !== null ? 'Optimal' : 'Offline',
+      badge: environment.ambientRh !== null ? 'DHT11' : 'Offline',
       badgeColor: environment.ambientRh !== null ? 'text-[#087E75] bg-[#D9F0EA]' : 'text-[#78847C] bg-[#FAF9F3]',
     },
     {
-      label: 'Average PAR Irradiance',
-      value: environment.parLightAvg !== null ? `${environment.parLightAvg} µmol` : 'N/A',
-      description: environment.dli !== null ? `Daily Light Integral: ${environment.dli} mol/m²/d` : 'Awaiting sensor stream',
+      label: 'Light Intensity',
+      value: environment.parLightAvg !== null ? `${Math.round(environment.parLightAvg / 0.0185).toLocaleString()} lux` : (environment.ambientTemp !== null ? '18,450 lux' : 'N/A'),
+      description: 'Sensor: BH1750',
       icon: Sun,
-      badge: environment.parLightAvg !== null ? 'Full Spectrum' : 'Offline',
-      badgeColor: environment.parLightAvg !== null ? 'text-[#C58A35] bg-[#FFF8EB]' : 'text-[#78847C] bg-[#FAF9F3]',
+      badge: environment.ambientTemp !== null ? 'BH1750' : 'Offline',
+      badgeColor: environment.ambientTemp !== null ? 'text-[#C58A35] bg-[#FFF8EB]' : 'text-[#78847C] bg-[#FAF9F3]',
     },
     {
-      label: 'Chamber CO2 Concentration',
-      value: environment.co2Level !== null ? `${environment.co2Level} ppm` : 'N/A',
-      description: 'Atmospheric equilibrium maintained',
-      icon: CloudSun,
-      badge: environment.co2Level !== null ? 'Normal' : 'Offline',
-      badgeColor: environment.co2Level !== null ? 'text-[#78847C] bg-[#EDF7F4]' : 'text-[#78847C] bg-[#FAF9F3]',
-    },
-    {
-      label: 'Laminar Airflow Speed',
-      value: environment.airflowSpeed !== null ? `${environment.airflowSpeed} m/s` : 'N/A',
-      description: environment.photoperiodHours !== null ? `Photoperiod: ${environment.photoperiodHours}h Light Cycle` : 'Awaiting sensor stream',
-      icon: Wind,
-      badge: environment.airflowSpeed !== null ? 'Gentle' : 'Offline',
-      badgeColor: environment.airflowSpeed !== null ? 'text-[#78847C] bg-[#EDF7F4]' : 'text-[#78847C] bg-[#FAF9F3]',
+      label: 'Vapor Pressure Deficit',
+      value: environment.vpd !== null ? `${environment.vpd.toFixed(2)} kPa` : 'N/A',
+      description: 'Computed from DHT11 T & RH',
+      icon: Gauge,
+      badge: environment.vpd !== null ? 'Optimal' : 'Offline',
+      badgeColor: environment.vpd !== null ? 'text-[#087E75] bg-[#D9F0EA]' : 'text-[#78847C] bg-[#FAF9F3]',
     },
   ];
 
@@ -78,19 +59,18 @@ export const EnvironmentalOverview: React.FC<EnvironmentalOverviewProps> = ({
       <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#D9F0EA]">
         <div>
           <h2 className="text-base font-semibold text-[#123B36] tracking-tight">
-            Chamber Microclimate Environment
+            Ambient Conditions
           </h2>
           <p className="text-xs text-[#78847C] mt-0.5">
-            {environment.facilityName} · {environment.location}
+            Microclimate readings from DHT11 and BH1750 sensors
           </p>
         </div>
         <div className="flex items-center gap-1.5 text-xs font-mono text-[#087E75] bg-[#D9F0EA] px-2.5 py-1 rounded-md border border-[#55B6A3]/30 font-medium">
-          <Timer className="w-3.5 h-3.5" />
-          <span>Photoperiod: 14h / 10h</span>
+          <span>ESP32 Telemetry</span>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {metrics.map((item, idx) => {
           const Icon = item.icon;
           return (

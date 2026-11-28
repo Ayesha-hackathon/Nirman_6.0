@@ -61,6 +61,29 @@ export const SensorCard: React.FC<SensorCardProps> = ({
     statusNoteText = 'No fresh packet received for >40 minutes.';
   }
 
+  const isNtcThermal = sensor.name === 'Leaf Thermal Response' || sensor.unit === 'counts';
+  const baselineReading = 620;
+  const currentAdc = typeof sensor.value === 'number' ? sensor.value : null;
+  const deltaCounts = currentAdc !== null ? currentAdc - baselineReading : null;
+  const trend: 'WARMER ↑' | 'COOLER ↓' | 'STABLE' = deltaCounts === null
+    ? 'STABLE'
+    : deltaCounts < -15
+    ? 'WARMER ↑'
+    : deltaCounts > 15
+    ? 'COOLER ↓'
+    : 'STABLE';
+  const deltaDescription = deltaCounts === null
+    ? 'Awaiting telemetry'
+    : deltaCounts < -15
+    ? `ADC decreased by approximately ${Math.abs(deltaCounts)} counts from baseline.`
+    : deltaCounts > 15
+    ? `ADC increased by approximately ${deltaCounts} counts from baseline.`
+    : 'ADC counts within baseline threshold.';
+
+  if (isNtcThermal && effectiveValidity === 'valid') {
+    statusNoteText = 'ADC values represent relative sensor response, not calibrated temperature.';
+  }
+
   return (
     <div className="bg-[#FFFFFF] rounded-xl border border-[#D4E7E1] p-4 shadow-xs flex flex-col justify-between h-full min-h-[170px] transition-all hover:border-[#55B6A3]">
       {/* Top row: Sensor Name & Hardware Model */}
@@ -80,40 +103,89 @@ export const SensorCard: React.FC<SensorCardProps> = ({
             </div>
           </div>
 
-          {/* Validity Badge */}
-          <span
-            className={`text-[10px] font-medium font-mono px-2 py-0.5 rounded border ${validityBadgeClass}`}
-          >
-            {validityLabel}
-          </span>
-        </div>
-
-        {/* Big Metric Display */}
-        <div className="my-3">
-          <div className="flex items-baseline gap-1.5">
-            <span
-              className={`text-2xl font-bold font-mono tracking-tight tabular-nums ${
-                effectiveValidity === 'invalid'
-                  ? 'text-[#C95D58]'
-                  : effectiveValidity === 'unavailable'
-                  ? 'text-[#9CA3AF]'
-                  : effectiveValidity === 'stale'
-                  ? 'text-[#C58A35]'
-                  : 'text-[#123B36]'
-              }`}
-            >
-              {displayValue}
-            </span>
-            {effectiveValidity !== 'unavailable' && effectiveValidity !== 'invalid' && (
-              <span className="text-sm font-semibold text-[#78847C] font-mono">
-                {sensor.unit}
+          <div className="flex flex-col items-end gap-1">
+            {isNtcThermal && (
+              <span className="text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded bg-[#FAF9F3] text-[#123B36] border border-[#D4E7E1]">
+                NTC Sensor
               </span>
             )}
+            {/* Validity Badge */}
+            <span
+              className={`text-[10px] font-medium font-mono px-2 py-0.5 rounded border ${validityBadgeClass}`}
+            >
+              {validityLabel}
+            </span>
           </div>
-          <p className="text-[11px] text-[#78847C] mt-0.5 line-clamp-1">
-            Nominal: {sensor.nominalRangeText}
-          </p>
         </div>
+
+        {/* Metric Display */}
+        {isNtcThermal ? (
+          <div className="my-2.5 space-y-2">
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <span className="text-[10px] text-[#78847C] uppercase font-semibold block">
+                  Current ADC
+                </span>
+                <span className="text-lg font-bold font-mono text-[#123B36] tracking-tight">
+                  {effectiveValidity === 'unavailable' ? '--' : currentAdc !== null ? currentAdc : '--'}
+                </span>
+              </div>
+              <div>
+                <span className="text-[10px] text-[#78847C] uppercase font-semibold block">
+                  Baseline
+                </span>
+                <span className="text-lg font-bold font-mono text-[#78847C] tracking-tight">
+                  {baselineReading}
+                </span>
+              </div>
+            </div>
+
+            <div className="pt-1.5 border-t border-[#D9F0EA] flex items-center justify-between">
+              <span className="text-[10px] text-[#78847C] uppercase font-semibold">Trend:</span>
+              <span
+                className={`text-[11px] font-bold font-mono px-1.5 py-0.5 rounded ${
+                  trend === 'WARMER ↑'
+                    ? 'bg-[#FFF2F0] text-[#C95D58] border border-[#C95D58]/30'
+                    : trend === 'COOLER ↓'
+                    ? 'bg-[#EBF5FB] text-[#2980B9] border border-[#2980B9]/30'
+                    : 'bg-[#D9F0EA] text-[#087E75] border border-[#55B6A3]/30'
+                }`}
+              >
+                {trend}
+              </span>
+            </div>
+
+            <p className="text-[10px] font-mono text-[#26342D] leading-tight">
+              {deltaDescription}
+            </p>
+          </div>
+        ) : (
+          <div className="my-3">
+            <div className="flex items-baseline gap-1.5">
+              <span
+                className={`text-2xl font-bold font-mono tracking-tight tabular-nums ${
+                  effectiveValidity === 'invalid'
+                    ? 'text-[#C95D58]'
+                    : effectiveValidity === 'unavailable'
+                    ? 'text-[#9CA3AF]'
+                    : effectiveValidity === 'stale'
+                    ? 'text-[#C58A35]'
+                    : 'text-[#123B36]'
+                }`}
+              >
+                {displayValue}
+              </span>
+              {effectiveValidity !== 'unavailable' && effectiveValidity !== 'invalid' && (
+                <span className="text-sm font-semibold text-[#78847C] font-mono">
+                  {sensor.unit}
+                </span>
+              )}
+            </div>
+            <p className="text-[11px] text-[#78847C] mt-0.5 line-clamp-1">
+              Nominal: {sensor.nominalRangeText}
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Footer: Diagnostic Note & Last Update */}

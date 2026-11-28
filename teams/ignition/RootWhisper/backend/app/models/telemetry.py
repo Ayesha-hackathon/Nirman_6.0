@@ -10,6 +10,7 @@ class Telemetry(Base):
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     device_id = Column(String(50), ForeignKey("devices.device_id"), nullable=False, index=True)
+    plant_id = Column(String(50), nullable=True, index=True)
     timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
 
     # Sensor measurements
@@ -19,6 +20,12 @@ class Telemetry(Base):
     ambient_temp_c = Column(Float, nullable=False)
     ambient_humidity_pct = Column(Float, nullable=False)
     light_lux = Column(Float, nullable=False)
+
+    # NTC Thermistor leaf thermal response
+    ntc_adc = Column(Float, nullable=True)
+    ntc_baseline_adc = Column(Float, nullable=True)
+    ntc_delta_adc = Column(Float, nullable=True)
+    thermal_trend = Column(String(30), nullable=True)
 
     # Derived agronomic metrics
     vpd_kpa = Column(Float, nullable=True)  # Vapor Pressure Deficit
@@ -42,19 +49,29 @@ class Telemetry(Base):
     __table_args__ = (
         Index("idx_device_time", "device_id", "timestamp"),
         Index("idx_device_simulated", "device_id", "is_simulated"),
+        Index("idx_plant_time", "plant_id", "timestamp"),
     )
 
     def to_dict(self):
         return {
             "id": self.id,
             "device_id": self.device_id,
+            "plant_id": self.plant_id or self.device_id,
             "timestamp": self.timestamp.isoformat() if self.timestamp else None,
             "soil_moisture_raw": self.soil_moisture_raw,
             "soil_moisture_pct": self.soil_moisture_pct,
+            "soil_moisture": self.soil_moisture_pct,
             "leaf_temp_c": self.leaf_temp_c,
+            "ntc_adc": self.ntc_adc,
+            "ntc_baseline_adc": self.ntc_baseline_adc,
+            "ntc_delta_adc": self.ntc_delta_adc,
+            "thermal_trend": self.thermal_trend,
             "ambient_temp_c": self.ambient_temp_c,
+            "ambient_temperature": self.ambient_temp_c,
             "ambient_humidity_pct": self.ambient_humidity_pct,
+            "humidity": self.ambient_humidity_pct,
             "light_lux": self.light_lux,
+            "light_intensity": self.light_lux,
             "vpd_kpa": self.vpd_kpa,
             "delta_t_c": self.delta_t_c,
             "wifi_rssi": self.wifi_rssi,

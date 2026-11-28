@@ -20,7 +20,7 @@ def list_devices(db: Session = Depends(get_db)):
     probe calibration parameters, and provisional thresholds.
     """
     now = datetime.now(timezone.utc)
-    
+
     # Ensure active devices exist in DB
     for dev_id, meta in ACTIVE_DEVICES.items():
         existing = db.query(Device).filter(Device.device_id == dev_id).first()
@@ -51,10 +51,10 @@ def list_devices(db: Session = Depends(get_db)):
             d.is_online = (delta_sec <= DEVICE_OFFLINE_TIMEOUT_SECONDS)
         else:
             d.is_online = False
-        
+
         info = d.to_dict()
         out.append(info)
-    
+
     db.commit()
     return out
 
@@ -82,3 +82,57 @@ def update_device_config(device_id: str, config: DeviceConfigUpdate, db: Session
     db.refresh(device)
     return {"message": f"Configuration updated for {device_id}", "device": device.to_dict()}
 
+
+from pydantic import BaseModel, Field
+
+class DeviceAssignmentRequest(BaseModel):
+    plant_id: str = Field(..., description="Target plant ID: TULSI_01, HIBISCUS_01, or MONEYPLANT_01")
+
+
+@router.get("/{device_id}/assignment")
+def get_device_assignment(device_id: str, db: Session = Depends(get_db)):
+    """Returns the current plant assignment for a portable hardware node."""
+    device_id = device_id.upper()
+    device = db.query(Device).filter(Device.device_id == device_id).first()
+    if not device:
+        raise HTTPException(status_code=404, detail=f"Device {device_id} not found.")
+
+    assigned_plant = getattr(device, "assigned_plant_id", None) or "TULSI_01"
+    plant_device = db.query(Device).filter(Device.device_id == assigned_plant).first()
+    return {
+        "device_id": device_id,
+        "assigned_plant_id": assigned_plant,
+        "plant_name": plant_device.plant_name if plant_device else assigned_plant,
+        "species": plant_device.species if plant_device else "",
+        "updated_at": device.last_seen.isoformat() if device.last_seen else None
+    }
+
+
+@router.post("/{device_id}/assign")
+def set_device_assignment(device_id: str, payload: DeviceAssignmentRequest, db: Session = Depends(get_db)):
+    """Explicitly assigns the portable ESP32 node to a monitored plant."""
+    from backend.app.config import VALID_PLANT_IDS
+    device_id = device_id.upper()
+    target_plant = payload.plant_id.upper()
+    if target_plant not in VALID_PLANT_IDS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid plant_id '{payload.plant_id}'. Valid plants: {VALID_PLANT_IDS}"
+        )
+
+    device = db.query(Device).filter(Device.device_id == device_id).first()
+    if not device:
+        raise HTTPException(status_code=404, detail=f"Device {device_id} not found.")
+
+    device.assigned_plant_id = target_plant
+    db.commit()
+    db.refresh(device)
+
+    plant_device = db.query(Device).filter(Device.device_id == target_plant).first()
+    return {
+        "status": "ASSIGNED",
+        "device_id": device_id,
+        "assigned_plant_id": target_plant,
+        "plant_name": plant_device.plant_name if plant_device else target_plant,
+        "message": f"Device {device_id} successfully assigned to {target_plant}."
+    }

@@ -46,10 +46,10 @@ export const RecentActivity: React.FC<RecentActivityProps> = ({ events }) => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-[#D9F0EA]">
         <div>
           <h2 className="text-base font-semibold text-[#123B36] tracking-tight">
-            Recent System Activity & AI Screenings
+            Activity Log
           </h2>
           <p className="text-xs text-[#78847C] mt-0.5">
-            Audit log of physiological detections, node mesh heartbeats, and irrigation events.
+            Live log of screenings, hardware events, and irrigation actions.
           </p>
         </div>
 

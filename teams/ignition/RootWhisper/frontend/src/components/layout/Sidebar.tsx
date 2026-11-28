@@ -40,14 +40,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onLogout,
 }) => {
   const navItems = [
-    { id: 'dashboard', label: 'Screening Dashboard', icon: LayoutDashboard },
+    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'plant-monitoring', label: 'Plant Monitoring', icon: Sprout },
-    { id: 'analytics', label: 'Biophysical Analytics', icon: Activity },
-    { id: 'ai-screening', label: 'AI Fingerprinting', icon: Activity },
+    { id: 'analytics', label: 'Analytics', icon: Activity },
+    { id: 'ai-screening', label: 'AI Plant Screening', icon: Activity },
     { id: 'sensor-diagnostics', label: 'Sensor Diagnostics', icon: Cpu },
-    { id: 'reports', label: 'Research Reports', icon: FileText },
-    { id: 'irrigation', label: 'Watering & Actions', icon: Droplets },
-    { id: 'settings', label: 'System Settings', icon: Sliders },
+    { id: 'reports', label: 'Reports', icon: FileText },
+    { id: 'irrigation', label: 'Irrigation', icon: Droplets },
+    { id: 'settings', label: 'Settings', icon: Sliders },
   ];
 
   const handleNavClick = (id: string) => {
@@ -122,16 +122,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )}
           </div>
 
-          {/* Live Hardware Integration Badge */}
+          {/* Hardware Status Badge */}
           <div className="px-4 py-3 bg-[#0A2622]/80 border-b border-[#1A4D45]">
             <div className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-[#48D597] animate-pulse" />
               <span className="text-[11px] font-semibold text-white tracking-wide">
-                HARDWARE INTEGRATION ACTIVE
+                SYSTEM ONLINE
               </span>
             </div>
             <p className="text-[10px] text-[#55B6A3]/80 mt-1 leading-tight">
-              FastAPI & SQLite Engine Active · ESP32 Fleet
+              FastAPI Engine Connected · ESP32 Fleet
             </p>
           </div>
 

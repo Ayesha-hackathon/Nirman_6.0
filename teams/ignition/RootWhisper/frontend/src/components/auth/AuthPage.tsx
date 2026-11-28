@@ -199,7 +199,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthSuccess }) => {
               </h1>
             </div>
             <p className="text-base xl:text-lg text-[#DDF0E1]/90 font-light max-w-lg leading-relaxed mt-2">
-              Species-aware plant water-stress screening powered by contactless radiometric IR thermography and multi-node physiological intelligence.
+              Species-aware plant water-stress screening powered by foliar thermal sensing and physiological intelligence.
             </p>
           </div>
 

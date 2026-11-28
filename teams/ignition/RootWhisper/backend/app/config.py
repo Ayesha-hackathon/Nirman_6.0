@@ -59,8 +59,18 @@ def validate_smtp_config() -> Tuple[bool, List[str]]:
         missing.append("SMTP_PASSWORD")
     return len(missing) == 0, missing
 
-# Monitored Plants Registry (Exactly 3 Independent Hardware Nodes)
+# Monitored Plants Registry & Single Portable ESP32 Hardware Node
 ACTIVE_DEVICES: Dict[str, Dict[str, Any]] = {
+    "ESP32_PORTABLE_01": {
+        "plant_name": "RootWhisper Portable Node",
+        "species": "ESP32 DevKit V1",
+        "node_id": "ESP32_PORTABLE_01",
+        "description": "Single portable physical sensor node sequentially deployed across monitored plants.",
+        "default_soil_dry_adc": 3000,
+        "default_soil_wet_adc": 1200,
+        "provisional_soil_dry_threshold_pct": 35.0,
+        "provisional_temp_residual_threshold_c": 1.5,
+    },
     "TULSI_01": {
         "plant_name": "Tulsi (Holy Basil)",
         "species": "Ocimum tenuiflorum",
@@ -92,6 +102,9 @@ ACTIVE_DEVICES: Dict[str, Dict[str, Any]] = {
         "provisional_temp_residual_threshold_c": 1.5,
     }
 }
+
+VALID_PLANT_IDS: List[str] = ["TULSI_01", "HIBISCUS_01", "MONEYPLANT_01"]
+DEFAULT_PORTABLE_DEVICE_ID = "ESP32_PORTABLE_01"
 
 # Sampling and Temporal Persistence Parameters
 DEFAULT_SAMPLING_INTERVAL_SECONDS = 300  # 5 minutes

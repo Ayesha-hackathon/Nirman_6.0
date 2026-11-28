@@ -287,11 +287,11 @@ export const PacketMonitoringSection: React.FC<PacketMonitoringSectionProps> = (
                 &nbsp;&nbsp;<span className="text-[#78847C]">"v_batt":</span> {selectedNode.batteryVoltage.toFixed(2)},
                 <br />
                 &nbsp;&nbsp;<span className="text-[#78847C]">"sensors":</span> &#123;
-                &nbsp;<span className="text-[#087E75]">"sm_pct":</span> 34.2,
-                &nbsp;<span className="text-[#087E75]">"mlx_leaf_c":</span> 26.8,
-                &nbsp;<span className="text-[#087E75]">"aht_temp_c":</span> 24.2,
-                &nbsp;<span className="text-[#087E75]">"aht_rh_pct":</span> 58.4,
-                &nbsp;<span className="text-[#087E75]">"bh_lux":</span> 18450
+                &nbsp;<span className="text-[#087E75]">"soil_moisture_raw":</span> 1840,
+                &nbsp;<span className="text-[#087E75]">"ntc_leaf_adc":</span> 570,
+                &nbsp;<span className="text-[#087E75]">"dht_ambient_temp_c":</span> 24.2,
+                &nbsp;<span className="text-[#087E75]">"dht_humidity_pct":</span> 58.4,
+                &nbsp;<span className="text-[#087E75]">"bh1750_lux":</span> 18450
                 &#125;,
                 <br />
                 &nbsp;&nbsp;<span className="text-[#78847C]">"crc32":</span> "0x89A4BF12"

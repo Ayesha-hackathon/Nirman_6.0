@@ -91,7 +91,7 @@ export const TopNav: React.FC<TopNavProps> = ({
                 : 'text-[#D9F0EA]/85 hover:text-white hover:bg-[#1A4D45]/60'
             }`}
           >
-            AI Screening
+            AI Plant Screening
           </button>
           <button
             onClick={() => onSelectTab('sensor-diagnostics')}
@@ -145,10 +145,10 @@ export const TopNav: React.FC<TopNavProps> = ({
 
       {/* Zone 3: Primary Action & Controls */}
       <div className="flex items-center gap-2.5 shrink-0">
-        {/* Live Telemetry Streaming Simulator Toggle */}
+        {/* Live Telemetry Streaming Toggle */}
         <button
           onClick={onToggleStreaming}
-          title={isStreaming ? 'Pause live 5s telemetry pulse' : 'Resume live 5s telemetry pulse'}
+          title={isStreaming ? 'Pause live stream' : 'Resume live stream'}
           className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
             isStreaming
               ? 'bg-[#087E75]/30 border-[#55B6A3] text-white'
@@ -158,12 +158,12 @@ export const TopNav: React.FC<TopNavProps> = ({
           {isStreaming ? (
             <>
               <Pause className="w-3.5 h-3.5 text-[#55B6A3]" />
-              <span className="hidden sm:inline">Telemetry Live</span>
+              <span className="hidden sm:inline">Live Stream</span>
             </>
           ) : (
             <>
               <Play className="w-3.5 h-3.5 text-[#D9F0EA]" />
-              <span className="hidden sm:inline">Stream Paused</span>
+              <span className="hidden sm:inline">Paused</span>
             </>
           )}
         </button>
@@ -173,7 +173,7 @@ export const TopNav: React.FC<TopNavProps> = ({
           onClick={onRefresh}
           disabled={isRefreshing}
           className="p-1.5 rounded-md border border-[#1A4D45] bg-[#0C2925] text-[#D9F0EA] hover:bg-[#1A4D45] hover:text-white transition-colors cursor-pointer disabled:opacity-50"
-          title="Force telemetry refresh"
+          title="Refresh data"
         >
           <RefreshCw
             className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#55B6A3]' : ''}`}
@@ -183,10 +183,11 @@ export const TopNav: React.FC<TopNavProps> = ({
         {/* Primary Action Button */}
         <button
           onClick={onExportData}
-          className="flex items-center gap-1.5 px-3.5 py-1.5 bg-[#087E75] hover:bg-[#55B6A3] text-white rounded-md text-xs font-medium shadow-xs transition-colors whitespace-nowrap cursor-pointer"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-[#087E75] hover:bg-[#55B6A3] text-white rounded-md text-xs font-medium shadow-xs transition-colors whitespace-nowrap cursor-pointer"
+          title="Export CSV data"
         >
           <Download className="w-3.5 h-3.5" />
-          <span>Export Dataset</span>
+          <span>Export</span>
         </button>
       </div>
     </header>

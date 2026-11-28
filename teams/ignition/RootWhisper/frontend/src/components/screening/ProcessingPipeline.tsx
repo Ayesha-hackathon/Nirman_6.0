@@ -35,8 +35,8 @@ export const PIPELINE_STAGES: PipelineStage[] = [
     title: 'Sensor Data Collection',
     subtitle: 'Edge Telemetry Ingestion',
     icon: Radio,
-    description: 'Raw readings polled every 10 seconds from ESP32 edge node via contactless MLX90614 IR, AHT25, and BH1750.',
-    scientificDetail: 'Acquires raw radiometric leaf brightness temperature, ambient air temperature, relative humidity, and photoperiod lux.',
+    description: 'Raw readings polled every 10 seconds from ESP32 edge node via NTC thermistor, DHT11, and BH1750.',
+    scientificDetail: 'Acquires foliar thermal response counts, ambient air temperature, relative humidity, and photoperiod lux.',
   },
   {
     step: 2,

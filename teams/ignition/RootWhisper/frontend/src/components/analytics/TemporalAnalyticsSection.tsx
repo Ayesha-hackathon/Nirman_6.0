@@ -127,7 +127,7 @@ export const TemporalAnalyticsSection: React.FC<TemporalAnalyticsSectionProps> =
           }`}
         >
           <Thermometer className="w-3.5 h-3.5" />
-          <span>Leaf Temp (°C) [MLX90614]</span>
+          <span>Leaf Thermal Response [NTC Sensor]</span>
         </button>
 
         <button
@@ -151,7 +151,7 @@ export const TemporalAnalyticsSection: React.FC<TemporalAnalyticsSectionProps> =
           }`}
         >
           <Flame className="w-3.5 h-3.5" />
-          <span>Ambient Temp (°C) [AHT25]</span>
+          <span>Ambient Temp (°C) [DHT11]</span>
         </button>
 
         <button
@@ -163,7 +163,7 @@ export const TemporalAnalyticsSection: React.FC<TemporalAnalyticsSectionProps> =
           }`}
         >
           <CloudRain className="w-3.5 h-3.5" />
-          <span>Relative Humidity (%) [AHT25]</span>
+          <span>Relative Humidity (%) [DHT11]</span>
         </button>
 
         <button

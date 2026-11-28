@@ -83,9 +83,9 @@ export const SensorDiagnosticsView: React.FC<SensorDiagnosticsViewProps> = ({
   const handleScanI2c = (nodeId: string) => {
     const target = nodes.find((n) => n.nodeId === nodeId);
     if (target && target.status === 'online') {
-      showToast(`I2C bus scan completed for ${nodeId}: 0x5A (MLX90614), 0x38 (AHT25), 0x23 (BH1750) ACK OK.`);
+      showToast(`Hardware bus scan completed for ${nodeId}: GPIO 39 (NTC ADC), GPIO 4 (DHT11), I2C 0x23 (BH1750) ACK OK.`);
     } else {
-      showToast(`I2C bus scan failed for ${nodeId}: Node unreachable (Offline).`);
+      showToast(`Hardware bus scan failed for ${nodeId}: Node unreachable (Offline).`);
     }
   };
 
