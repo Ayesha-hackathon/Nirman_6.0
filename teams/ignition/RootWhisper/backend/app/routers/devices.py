@@ -51,14 +51,14 @@ def list_devices(db: Session = Depends(get_db)):
             d.is_online = False
 
     # Identify physical hardware device and its active dynamic assignment
-    hw_dev = next((d for d in devices if d.device_id == "ESP32_PORTABLE_01" or d.device_id.startswith("ESP32_")), None)
+    hw_dev = next((d for d in devices if d.device_id == "ESP32_PORTABLE_01"), None)
     active_assignment = hw_dev.assigned_plant_id if hw_dev else "TULSI_01"
     hw_online = hw_dev.is_online if hw_dev else False
 
     out = []
     for d in devices:
         info = d.to_dict()
-        is_hw = d.device_id == "ESP32_PORTABLE_01" or d.device_id.startswith("ESP32_")
+        is_hw = (d.device_id == "ESP32_PORTABLE_01")
         if is_hw:
             info["device_type"] = "hardware"
             info["is_hardware"] = True
@@ -115,7 +115,7 @@ def get_device_assignment(device_id: str, db: Session = Depends(get_db)):
     device_id = device_id.upper()
     device = db.query(Device).filter(Device.device_id == device_id).first()
     if not device:
-        if device_id == "ESP32_PORTABLE_01" or device_id.startswith("ESP32_"):
+        if device_id == "ESP32_PORTABLE_01":
             device = Device(
                 device_id=device_id,
                 plant_name="RootWhisper Portable Node",
@@ -158,7 +158,7 @@ def set_device_assignment(device_id: str, payload: DeviceAssignmentRequest, db: 
 
     device = db.query(Device).filter(Device.device_id == device_id).first()
     if not device:
-        if device_id == "ESP32_PORTABLE_01" or device_id.startswith("ESP32_"):
+        if device_id == "ESP32_PORTABLE_01":
             device = Device(
                 device_id=device_id,
                 plant_name="RootWhisper Portable Node",

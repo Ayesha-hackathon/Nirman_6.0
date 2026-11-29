@@ -200,7 +200,91 @@ class TestSingleNodeArchitecture(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json()["plant_id"], "HIBISCUS_01", "Packet plant_id must be strictly preserved.")
 
-        # Clean up assignment back to TULSI_01
+    def test_08_rapid_dropdown_switching_idempotency(self):
+        """Test 8: Rapid consecutive plant reassignments resolve deterministically to last confirmed plant."""
+        plants_sequence = ["TULSI_01", "HIBISCUS_01", "MONEYPLANT_01"]
+        for p in plants_sequence:
+            r = requests.post(f"{BASE_URL}/devices/ESP32_PORTABLE_01/assign", json={"plant_id": p}, timeout=5)
+            self.assertEqual(r.status_code, 200)
+
+        get_res = requests.get(f"{BASE_URL}/devices/ESP32_PORTABLE_01/assignment", timeout=5)
+        self.assertEqual(get_res.status_code, 200)
+        self.assertEqual(get_res.json()["assigned_plant_id"], "MONEYPLANT_01", "Final assignment must match last assigned plant.")
+
+    def test_09_delayed_packet_routing_isolation(self):
+        """Test 9: In-flight delayed packet with previous plant_id routes strictly to that plant."""
+        # Device is actively assigned to MONEYPLANT_01
+        delayed_payload = {
+            "device_id": "ESP32_PORTABLE_01",
+            "plant_id": "TULSI_01",
+            "soil_moisture": 72.0,
+            "ntc_adc": 590.0,
+            "ntc_baseline_adc": 620.0,
+            "ntc_delta_adc": -30.0,
+            "thermal_trend": "WARMER",
+            "ambient_temperature": 27.2,
+            "humidity": 53.0,
+            "light_intensity": 200.0,
+            "is_simulated": False
+        }
+        res = requests.post(f"{BASE_URL}/telemetry", json=delayed_payload, timeout=5)
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()["plant_id"], "TULSI_01", "Delayed packet must be stored under its own plant_id.")
+
+        # Money Plant latest telemetry must NOT have been overwritten by Tulsi packet
+        money_res = requests.get(f"{BASE_URL}/telemetry/MONEYPLANT_01/latest", timeout=5)
+        if money_res.status_code == 200:
+            self.assertEqual(money_res.json()["telemetry"]["plant_id"], "MONEYPLANT_01")
+
+    def test_10_unknown_device_rejected(self):
+        """Test 10: Telemetry from an unknown unregistered hardware node is rejected with 400."""
+        unknown_payload = {
+            "device_id": "ESP32_UNKNOWN_NODE_99",
+            "plant_id": "TULSI_01",
+            "soil_moisture": 50.0,
+            "ambient_temperature": 25.0,
+            "humidity": 50.0,
+            "light_intensity": 100.0,
+            "is_simulated": False
+        }
+        res = requests.post(f"{BASE_URL}/telemetry", json=unknown_payload, timeout=5)
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("Unknown device_id", res.json()["detail"])
+
+    def test_11_duplicate_packet_suppression(self):
+        """Test 11: Idempotent duplicate packets within deduplication window return existing record."""
+        import datetime
+        fixed_ts = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        payload = {
+            "device_id": "ESP32_PORTABLE_01",
+            "plant_id": "TULSI_01",
+            "timestamp": fixed_ts,
+            "soil_moisture": 77.0,
+            "ambient_temperature": 27.0,
+            "humidity": 50.0,
+            "light_intensity": 120.0,
+            "is_simulated": False
+        }
+        res1 = requests.post(f"{BASE_URL}/telemetry", json=payload, timeout=5)
+        self.assertEqual(res1.status_code, 200)
+        id1 = res1.json()["telemetry_id"]
+
+        res2 = requests.post(f"{BASE_URL}/telemetry", json=payload, timeout=5)
+        self.assertEqual(res2.status_code, 200)
+        id2 = res2.json()["telemetry_id"]
+        self.assertEqual(id1, id2, "Duplicate submission must be deduplicated and return same telemetry_id.")
+
+    def test_12_non_destructive_history_isolation(self):
+        """Test 12: Historical query for each plant returns records strictly belonging to that plant."""
+        for plant in ["TULSI_01", "HIBISCUS_01", "MONEYPLANT_01"]:
+            h_res = requests.get(f"{BASE_URL}/telemetry/{plant}/history", timeout=5)
+            self.assertEqual(h_res.status_code, 200)
+            data = h_res.json()
+            for item in data.get("history", []):
+                tele = item.get("telemetry", {})
+                self.assertEqual(tele.get("plant_id"), plant, f"Record in {plant} history must belong to {plant}.")
+
+        # Final cleanup: Restore active assignment to TULSI_01
         requests.post(f"{BASE_URL}/devices/ESP32_PORTABLE_01/assign", json={"plant_id": "TULSI_01"}, timeout=5)
 
 

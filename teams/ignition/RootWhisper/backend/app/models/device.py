@@ -29,7 +29,7 @@ class Device(Base):
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     def to_dict(self):
-        is_hw = self.device_id == "ESP32_PORTABLE_01" or self.device_id.startswith("ESP32_")
+        is_hw = (self.device_id == "ESP32_PORTABLE_01")
         return {
             "device_id": self.device_id,
             "plant_name": self.plant_name,
