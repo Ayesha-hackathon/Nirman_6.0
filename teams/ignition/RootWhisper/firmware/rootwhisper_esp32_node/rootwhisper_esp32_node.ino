@@ -351,35 +351,45 @@ void syncPlantAssignment() {
 
   if (httpCode == 200) {
     String payload = http.getString();
-    int keyIdx = payload.indexOf("\"assigned_plant_id\":\"");
+    // Resilient key extraction supporting arbitrary whitespace around colons
+    int keyIdx = payload.indexOf("\"assigned_plant_id\"");
     if (keyIdx != -1) {
-      int startIdx = keyIdx + 21;
-      int endIdx = payload.indexOf("\"", startIdx);
-      if (endIdx != -1) {
-        String newPlantId = payload.substring(startIdx, endIdx);
-        newPlantId.trim();
-        if (newPlantId.length() > 0 && newPlantId != currentPlantId) {
-          Serial.println();
-          Serial.println("**************************************************");
-          Serial.println("[Assignment] >>> PLANT ASSIGNMENT SWITCH DETECTED <<<");
-          Serial.print("[Assignment] Previous Plant: ");
-          Serial.println(currentPlantId);
-          Serial.print("[Assignment] New Assigned Plant: ");
-          Serial.println(newPlantId);
-          Serial.println("**************************************************");
-          currentPlantId = newPlantId;
+      int colonIdx = payload.indexOf(":", keyIdx);
+      if (colonIdx != -1) {
+        int firstQuote = payload.indexOf("\"", colonIdx);
+        if (firstQuote != -1) {
+          int secondQuote = payload.indexOf("\"", firstQuote + 1);
+          if (secondQuote != -1) {
+            String newPlantId = payload.substring(firstQuote + 1, secondQuote);
+            newPlantId.trim();
+            if (newPlantId.length() > 0 && newPlantId != currentPlantId) {
+              Serial.println();
+              Serial.println("**************************************************");
+              Serial.println("[Assignment] >>> PLANT ASSIGNMENT SWITCH DETECTED <<<");
+              Serial.print("[Assignment] Previous Plant: ");
+              Serial.println(currentPlantId);
+              Serial.print("[Assignment] New Assigned Plant: ");
+              Serial.println(newPlantId);
+              Serial.println("**************************************************");
+              currentPlantId = newPlantId;
+            } else if (newPlantId.length() > 0) {
+              Serial.print("[Assignment] Confirmed active plant: ");
+              Serial.println(currentPlantId);
+            }
+          }
         }
       }
     }
   } else if (httpCode > 0) {
-    // Normal: If 404, server acknowledges device with default specimen
-    if (httpCode != 404) {
-      Serial.print("[Assignment] Server status: ");
-      Serial.println(httpCode);
-    }
+    Serial.print("[Assignment] Server HTTP status: ");
+    Serial.println(httpCode);
+    Serial.print("[Assignment] Fetch failed. Retaining last confirmed plant: ");
+    Serial.println(currentPlantId);
   } else {
-    Serial.print("[Assignment] Sync failed, error: ");
+    Serial.print("[Assignment] Sync network error: ");
     Serial.println(http.errorToString(httpCode));
+    Serial.print("[Assignment] Retaining last confirmed plant: ");
+    Serial.println(currentPlantId);
   }
 
   http.end();

@@ -29,11 +29,14 @@ class Device(Base):
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     def to_dict(self):
+        is_hw = self.device_id == "ESP32_PORTABLE_01" or self.device_id.startswith("ESP32_")
         return {
             "device_id": self.device_id,
             "plant_name": self.plant_name,
             "species": self.species,
             "description": self.description,
+            "device_type": "hardware" if is_hw else "plant",
+            "is_hardware": is_hw,
             "assigned_plant_id": self.assigned_plant_id or (self.device_id if self.device_id in ["TULSI_01", "HIBISCUS_01", "MONEYPLANT_01"] else "TULSI_01"),
             "soil_dry_adc": self.soil_dry_adc,
             "soil_wet_adc": self.soil_wet_adc,

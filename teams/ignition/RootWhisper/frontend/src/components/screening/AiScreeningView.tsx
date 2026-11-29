@@ -85,7 +85,7 @@ export const AiScreeningView: React.FC<AiScreeningViewProps> = ({
       <ScreeningActionableSteps plant={selectedPlant} />
 
       {/* 4. Verified ML Inputs vs Supporting Monitoring Data */}
-      <MlInputsExplanationCard />
+      <MlInputsExplanationCard plant={selectedPlant} />
 
       {/* 5. Four Screening Outcome Categories */}
       <OutcomeCategoryBadges />

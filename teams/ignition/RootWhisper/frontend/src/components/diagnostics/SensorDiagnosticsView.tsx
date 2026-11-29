@@ -27,6 +27,7 @@ import {
 } from '../../data/diagnosticsData';
 import { antigravityApi } from '../../services/antigravityApi';
 import { NodeStatusCardGrid } from './NodeStatusCardGrid';
+import { DeviceAssignmentDropdown } from '../plant-monitoring/DeviceAssignmentDropdown';
 import { DetailedDiagnosticTable } from './DetailedDiagnosticTable';
 import { PacketMonitoringSection } from './PacketMonitoringSection';
 import { SensorCalibrationOverview } from './SensorCalibrationOverview';
@@ -204,7 +205,7 @@ export const SensorDiagnosticsView: React.FC<SensorDiagnosticsViewProps> = ({
           <div className="flex flex-row md:flex-col gap-2 shrink-0 self-start md:self-auto font-mono text-xs">
             <div className="bg-white/10 backdrop-blur-xs px-3 py-1.5 rounded-lg border border-white/10 flex items-center gap-2">
               <Radio className="w-3.5 h-3.5 text-[#55B6A3]" />
-              <span>{nodes.filter((n) => n.status === 'online').length} / 3 Nodes Online</span>
+              <span>{nodes.filter((n) => n.status === 'online').length > 0 ? '1 / 1 Node Online' : '0 / 1 Nodes Online'}</span>
             </div>
             <div className="bg-white/10 backdrop-blur-xs px-3 py-1.5 rounded-lg border border-white/10 flex items-center gap-2">
               <CheckCircle2 className="w-3.5 h-3.5 text-[#55B6A3]" />
@@ -213,6 +214,16 @@ export const SensorDiagnosticsView: React.FC<SensorDiagnosticsViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* ESP32 Physical Device Dynamic Assignment Dropdown */}
+      <DeviceAssignmentDropdown
+        currentAssignedCode={nodes.find((n) => n.hardwareNodeId === 'ESP32_PORTABLE_01')?.nodeId || 'TULSI_01'}
+        isHardwareOnline={nodes.some((n) => n.hardwareNodeId === 'ESP32_PORTABLE_01' && n.status === 'online')}
+        onAssignmentSuccess={async (newCode) => {
+          showToast(`ESP32_PORTABLE_01 hardware assigned to ${newCode}`);
+          await loadDiagnostics();
+        }}
+      />
 
       {/* 1. Three Individual Node Status Cards */}
       <section id="node-cards">

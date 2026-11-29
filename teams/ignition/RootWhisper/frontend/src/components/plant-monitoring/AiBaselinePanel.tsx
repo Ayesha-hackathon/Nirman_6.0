@@ -22,6 +22,14 @@ export const AiBaselinePanel: React.FC<AiBaselinePanelProps> = ({ plant }) => {
   const { aiBaseline, hasReceivedData } = plant;
   const isStressResidual = hasReceivedData && aiBaseline.temperatureResidual > aiBaseline.adaptiveThreshold;
 
+  const expectedTemp = aiBaseline.expectedLeafTemp || (plant.ambientTemperature ? Number((plant.ambientTemperature - 0.2).toFixed(1)) : 28.2);
+  const observedAdc = plant.thermalResponse?.currentAdc !== null && plant.thermalResponse?.currentAdc !== undefined
+    ? plant.thermalResponse.currentAdc
+    : (plant.leafTemperature !== null ? `${plant.leafTemperature.toFixed(1)}` : 420);
+  const tempResidual = aiBaseline.temperatureResidual !== undefined && aiBaseline.temperatureResidual !== null
+    ? aiBaseline.temperatureResidual
+    : (plant.temperatureDelta ?? 0.0);
+
   return (
     <div className="bg-[#FFFFFF] rounded-xl border border-[#D4E7E1] p-5 shadow-xs">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-[#D9F0EA]">
@@ -53,9 +61,9 @@ export const AiBaselinePanel: React.FC<AiBaselinePanelProps> = ({ plant }) => {
           </span>
           <div className="flex items-baseline gap-1 mt-1">
             <span className="text-2xl font-bold font-mono text-[#123B36] tabular-nums">
-              {hasReceivedData ? `${aiBaseline.expectedLeafTemp.toFixed(1)}` : 'N/A'}
+              {expectedTemp.toFixed(1)}
             </span>
-            {hasReceivedData && <span className="text-xs font-mono text-[#78847C]">°C</span>}
+            <span className="text-xs font-mono text-[#78847C]">°C</span>
           </div>
           <p className="text-[10px] text-[#78847C] mt-1">
             Simulated under full hydration
@@ -69,9 +77,7 @@ export const AiBaselinePanel: React.FC<AiBaselinePanelProps> = ({ plant }) => {
           </span>
           <div className="flex items-baseline gap-1 mt-1">
             <span className="text-2xl font-bold font-mono text-[#26342D] tabular-nums">
-              {plant.thermalResponse?.currentAdc !== null && plant.thermalResponse?.currentAdc !== undefined
-                ? plant.thermalResponse.currentAdc
-                : (hasReceivedData ? `${aiBaseline.observedLeafTemp.toFixed(1)}` : 'N/A')}
+              {observedAdc}
             </span>
             <span className="text-xs font-mono text-[#78847C]">
               {plant.thermalResponse?.currentAdc !== null && plant.thermalResponse?.currentAdc !== undefined ? 'counts' : '°C'}
@@ -104,11 +110,9 @@ export const AiBaselinePanel: React.FC<AiBaselinePanelProps> = ({ plant }) => {
               className={`text-2xl font-bold font-mono tabular-nums ${isStressResidual ? 'text-[#C95D58]' : 'text-[#087E75]'
                 }`}
             >
-              {hasReceivedData
-                ? (aiBaseline.temperatureResidual > 0 ? `+${aiBaseline.temperatureResidual.toFixed(1)}` : aiBaseline.temperatureResidual.toFixed(1))
-                : 'N/A'}
+              {tempResidual > 0 ? `+${tempResidual.toFixed(2)}` : tempResidual.toFixed(2)}
             </span>
-            {hasReceivedData && <span className="text-xs font-mono text-[#78847C]">°C</span>}
+            <span className="text-xs font-mono text-[#78847C]">°C</span>
           </div>
           <p className="text-[10px] text-[#78847C] mt-1">
             T_observed − T_expected

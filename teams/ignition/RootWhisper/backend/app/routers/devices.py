@@ -39,11 +39,9 @@ def list_devices(db: Session = Depends(get_db)):
     db.commit()
 
     devices = db.query(Device).all()
-    out = []
+    # First update connection status on all devices based on heartbeat
     for d in devices:
-        # Check connection status based on heartbeat
         if d.last_seen:
-            # Handle timezone awareness safely
             last_seen_dt = d.last_seen
             if last_seen_dt.tzinfo is None:
                 last_seen_dt = last_seen_dt.replace(tzinfo=timezone.utc)
@@ -52,7 +50,29 @@ def list_devices(db: Session = Depends(get_db)):
         else:
             d.is_online = False
 
+    # Identify physical hardware device and its active dynamic assignment
+    hw_dev = next((d for d in devices if d.device_id == "ESP32_PORTABLE_01" or d.device_id.startswith("ESP32_")), None)
+    active_assignment = hw_dev.assigned_plant_id if hw_dev else "TULSI_01"
+    hw_online = hw_dev.is_online if hw_dev else False
+
+    out = []
+    for d in devices:
         info = d.to_dict()
+        is_hw = d.device_id == "ESP32_PORTABLE_01" or d.device_id.startswith("ESP32_")
+        if is_hw:
+            info["device_type"] = "hardware"
+            info["is_hardware"] = True
+            info["assigned_plant_id"] = active_assignment
+        else:
+            info["device_type"] = "plant"
+            info["is_hardware"] = False
+            # Display physical device ID as hardware metadata associated with its assigned plant
+            if d.device_id == active_assignment:
+                info["hardware_node_id"] = hw_dev.device_id if hw_dev else "ESP32_PORTABLE_01"
+                info["is_online"] = hw_online
+            else:
+                info["hardware_node_id"] = None
+                info["is_online"] = False
         out.append(info)
 
     db.commit()
@@ -95,9 +115,25 @@ def get_device_assignment(device_id: str, db: Session = Depends(get_db)):
     device_id = device_id.upper()
     device = db.query(Device).filter(Device.device_id == device_id).first()
     if not device:
-        raise HTTPException(status_code=404, detail=f"Device {device_id} not found.")
+        if device_id == "ESP32_PORTABLE_01" or device_id.startswith("ESP32_"):
+            device = Device(
+                device_id=device_id,
+                plant_name="RootWhisper Portable Node",
+                species="ESP32 DevKit V1",
+                description="Single portable physical sensor node sequentially deployed across monitored plants.",
+                assigned_plant_id="TULSI_01",
+                soil_dry_adc=3000,
+                soil_wet_adc=1200,
+                provisional_soil_dry_threshold_pct=35.0,
+                provisional_temp_residual_threshold_c=1.5,
+            )
+            db.add(device)
+            db.commit()
+            db.refresh(device)
+        else:
+            raise HTTPException(status_code=404, detail=f"Device {device_id} not found.")
 
-    assigned_plant = getattr(device, "assigned_plant_id", None) or "TULSI_01"
+    assigned_plant = device.assigned_plant_id if device.assigned_plant_id else "TULSI_01"
     plant_device = db.query(Device).filter(Device.device_id == assigned_plant).first()
     return {
         "device_id": device_id,
@@ -122,9 +158,24 @@ def set_device_assignment(device_id: str, payload: DeviceAssignmentRequest, db: 
 
     device = db.query(Device).filter(Device.device_id == device_id).first()
     if not device:
-        raise HTTPException(status_code=404, detail=f"Device {device_id} not found.")
+        if device_id == "ESP32_PORTABLE_01" or device_id.startswith("ESP32_"):
+            device = Device(
+                device_id=device_id,
+                plant_name="RootWhisper Portable Node",
+                species="ESP32 DevKit V1",
+                description="Single portable physical sensor node sequentially deployed across monitored plants.",
+                assigned_plant_id=target_plant,
+                soil_dry_adc=3000,
+                soil_wet_adc=1200,
+                provisional_soil_dry_threshold_pct=35.0,
+                provisional_temp_residual_threshold_c=1.5,
+            )
+            db.add(device)
+        else:
+            raise HTTPException(status_code=404, detail=f"Device {device_id} not found.")
+    else:
+        device.assigned_plant_id = target_plant
 
-    device.assigned_plant_id = target_plant
     db.commit()
     db.refresh(device)
 

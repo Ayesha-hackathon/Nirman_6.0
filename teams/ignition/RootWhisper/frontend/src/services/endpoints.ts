@@ -26,6 +26,8 @@ export const ANTIGRAVITY_ENDPOINTS = {
   DEVICES: {
     LIST: '/devices',
     UPDATE_CONFIG: (deviceId: string) => `/devices/${deviceId}/config`,
+    ASSIGN: (deviceId: string) => `/devices/${deviceId}/assign`,
+    ASSIGNMENT: (deviceId: string) => `/devices/${deviceId}/assignment`,
   },
 
   // Telemetry Ingestion & Real-Time Sensor Telemetry

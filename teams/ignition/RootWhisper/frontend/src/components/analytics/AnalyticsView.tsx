@@ -15,14 +15,17 @@ import { PlantComparisonSection } from './PlantComparisonSection';
 import { TemporalAnalyticsSection } from './TemporalAnalyticsSection';
 import { EnvironmentalCorrelationSection } from './EnvironmentalCorrelationSection';
 import { AiAnalyticsSection } from './AiAnalyticsSection';
+import { PlantTelemetry } from '../../types';
 import { ArrowLeft, Download, RefreshCw, BarChart2, Database } from 'lucide-react';
 
 interface AnalyticsViewProps {
+  plants?: PlantTelemetry[];
   onBackToDashboard: () => void;
   onExportData: () => void;
 }
 
 export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
+  plants = [],
   onBackToDashboard,
   onExportData,
 }) => {
@@ -74,7 +77,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
       />
 
       {/* 2. Plant Comparison Across All Five Sensors */}
-      <PlantComparisonSection />
+      <PlantComparisonSection plants={plants} />
 
       {/* 3. Temporal Analytics: Time-Series for All Five Sensors */}
       <TemporalAnalyticsSection

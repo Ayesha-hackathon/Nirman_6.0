@@ -51,14 +51,14 @@ export const NodeStatusCardGrid: React.FC<NodeStatusCardGridProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-semibold text-[#123B36]">
-            ESP32 Sensor Nodes Fleet
+            Monitored Plant Stations & Edge Infrastructure
           </h2>
           <p className="text-xs text-[#78847C] mt-0.5">
-            Three independent Wi-Fi nodes transmitting telemetry directly to the central backend.
+            Plant stations monitored by the physical ESP32 node. Hardware metadata is linked directly to the assigned station.
           </p>
         </div>
         <div className="text-xs text-[#78847C] font-mono flex items-center gap-3">
-          <span>Active Nodes: {nodes.filter((n) => n.status === 'online').length}/3</span>
+          <span>Active Nodes: {nodes.filter((n) => n.status === 'online').length > 0 ? 1 : 0} / 1 Physical Node Active</span>
           <span aria-hidden="true">·</span>
           <span>Mesh Topology: 802.11 b/g/n</span>
         </div>
@@ -104,17 +104,17 @@ export const NodeStatusCardGrid: React.FC<NodeStatusCardGridProps> = ({
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-sm font-bold text-[#123B36] tracking-tight">
-                        {node.nodeId}
+                        {node.assignedPlantName}
                       </span>
                       <span className="text-[10px] text-[#78847C] font-mono">
-                        {node.boardModel}
+                        [{node.nodeId}]
                       </span>
                     </div>
                     <p className="text-xs font-medium text-[#26342D] truncate mt-0.5">
-                      {node.assignedPlantName}
+                      Hardware Node: <span className="font-mono font-semibold">{node.hardwareNodeId || (isOnline ? 'ESP32_PORTABLE_01' : 'Unassigned')}</span>
                     </p>
                     <p className="text-[11px] italic text-[#78847C] truncate">
-                      {node.scientificName}
+                      {node.scientificName} · {node.boardModel}
                     </p>
                   </div>
 

@@ -4,15 +4,23 @@
  */
 
 import React from 'react';
+import { PlantTelemetry } from '../../types';
 import { Flame, CloudRain, Sun, Droplets, Thermometer, Info } from 'lucide-react';
 
-export const MlInputsExplanationCard: React.FC = () => {
+interface MlInputsExplanationCardProps {
+  plant?: PlantTelemetry;
+}
+
+export const MlInputsExplanationCard: React.FC<MlInputsExplanationCardProps> = ({ plant }) => {
   const verifiedMlInputs = [
     {
       name: 'Ambient Temperature',
       symbol: 'T_ambient',
       unit: '°C',
       sensor: 'DHT11 Sensor',
+      liveValue: plant?.ambientTemperature !== null && plant?.ambientTemperature !== undefined
+        ? `${plant.ambientTemperature.toFixed(1)} °C`
+        : '--',
       everydayMeaning: 'Measures the thermal heat in the surrounding air. Plants use ambient temperature to establish their environmental thermal equilibrium.',
       icon: Flame,
     },
@@ -21,6 +29,9 @@ export const MlInputsExplanationCard: React.FC = () => {
       symbol: 'RH',
       unit: '%',
       sensor: 'DHT11 Sensor',
+      liveValue: plant?.relativeHumidity !== null && plant?.relativeHumidity !== undefined
+        ? `${plant.relativeHumidity.toFixed(1)} %`
+        : '--',
       everydayMeaning: 'Measures how saturated the surrounding air is with water vapor. High humidity slows down natural evaporation, while dry air increases water pull.',
       icon: CloudRain,
     },
@@ -29,6 +40,9 @@ export const MlInputsExplanationCard: React.FC = () => {
       symbol: 'Illuminance',
       unit: 'lux',
       sensor: 'BH1750 Sensor',
+      liveValue: plant?.lightIntensity !== null && plant?.lightIntensity !== undefined
+        ? `${Math.round(plant.lightIntensity)} lux`
+        : '--',
       everydayMeaning: 'Measures the illumination brightness. Informs the model whether it is active daytime (>50 lux) when plant pores (stomata) are naturally open.',
       icon: Sun,
     },
@@ -41,6 +55,9 @@ export const MlInputsExplanationCard: React.FC = () => {
       unit: '%',
       sensor: 'Capacitive Soil Probe',
       role: 'Independent Corroborating Evidence',
+      liveValue: plant?.soilMoisture !== null && plant?.soilMoisture !== undefined
+        ? `${plant.soilMoisture.toFixed(1)} %`
+        : '--',
       explanation: 'Intentionally NOT fed into the leaf temperature prediction model. Instead, it is evaluated independently in the decision logic to confirm if thermal warming is caused by substrate dryness.',
       icon: Droplets,
     },
@@ -50,6 +67,9 @@ export const MlInputsExplanationCard: React.FC = () => {
       unit: 'counts',
       sensor: 'NTC Thermistor',
       role: 'Observed Foliar Signal',
+      liveValue: plant?.thermalResponse?.currentAdc !== null && plant?.thermalResponse?.currentAdc !== undefined
+        ? `${plant.thermalResponse.currentAdc} counts`
+        : '--',
       explanation: 'Monitors directional foliar warming/cooling trends compared to the calibrated baseline (~620 counts). Compared against the model expected baseline to compute thermal residual.',
       icon: Thermometer,
     },
@@ -109,6 +129,12 @@ export const MlInputsExplanationCard: React.FC = () => {
                     {input.everydayMeaning}
                   </p>
                 </div>
+                <div className="mt-3 pt-2 border-t border-[#D9F0EA] flex items-center justify-between text-xs font-mono">
+                  <span className="text-[#78847C] text-[10px] uppercase font-sans font-medium">Live Stream:</span>
+                  <span className="font-bold text-[#123B36] bg-white px-2 py-0.5 rounded border border-[#D4E7E1] shadow-2xs">
+                    {input.liveValue}
+                  </span>
+                </div>
               </div>
             );
           })}
@@ -151,6 +177,12 @@ export const MlInputsExplanationCard: React.FC = () => {
                   <p className="text-[11px] text-[#78847C] leading-relaxed">
                     {data.explanation}
                   </p>
+                </div>
+                <div className="mt-3 pt-2 border-t border-[#D9F0EA] flex items-center justify-between text-xs font-mono">
+                  <span className="text-[#78847C] text-[10px] uppercase font-sans font-medium">Live Reading:</span>
+                  <span className="font-bold text-[#123B36] bg-white px-2 py-0.5 rounded border border-[#D4E7E1] shadow-2xs">
+                    {data.liveValue}
+                  </span>
                 </div>
               </div>
             );

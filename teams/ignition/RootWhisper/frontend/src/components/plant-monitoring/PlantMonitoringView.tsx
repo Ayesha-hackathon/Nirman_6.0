@@ -6,6 +6,7 @@
 import React, { useState } from 'react';
 import { PlantTelemetry, EnvironmentalConditions } from '../../types';
 import { PlantSelector } from './PlantSelector';
+import { DeviceAssignmentDropdown } from './DeviceAssignmentDropdown';
 import { PlantProfileHeader } from './PlantProfileHeader';
 import { SensorCardsGrid } from './SensorCardsGrid';
 import { AiBaselinePanel } from './AiBaselinePanel';
@@ -20,6 +21,8 @@ interface PlantMonitoringViewProps {
   onBackToDashboard: () => void;
   onTriggerScreening: (plantId: string) => Promise<void>;
   onTriggerIrrigation: (plantId: string) => Promise<void>;
+  onRefresh?: () => Promise<void> | void;
+  isHardwareOnline?: boolean;
 }
 
 export const PlantMonitoringView: React.FC<PlantMonitoringViewProps> = ({
@@ -30,17 +33,33 @@ export const PlantMonitoringView: React.FC<PlantMonitoringViewProps> = ({
   onBackToDashboard,
   onTriggerScreening,
   onTriggerIrrigation,
+  onRefresh,
+  isHardwareOnline,
 }) => {
   const [isScreening, setIsScreening] = useState(false);
   const [isIrrigating, setIsIrrigating] = useState(false);
 
   const selectedPlant = plants.find((p) => p.id === selectedPlantId) || plants[0];
+  const assignedPlant = plants.find((p) => p.nodeId === 'ESP32_PORTABLE_01') || plants.find((p) => p.code === 'TULSI_01') || plants[0];
+  const assignedCode = assignedPlant?.code || 'TULSI_01';
 
   const dataState: 'normal' | 'stale' | 'invalid' | 'offline' = !selectedPlant.hasReceivedData
     ? 'offline'
     : selectedPlant.isStale
     ? 'stale'
     : 'normal';
+
+  const handleAssignmentSuccess = async (newPlantCode: string) => {
+    const targetPlant = plants.find(
+      (p) => p.code?.toUpperCase() === newPlantCode.toUpperCase() || p.id?.toUpperCase() === newPlantCode.toUpperCase()
+    );
+    if (targetPlant) {
+      onSelectPlant(targetPlant.id);
+    }
+    if (onRefresh) {
+      await onRefresh();
+    }
+  };
 
   const handleScreening = async () => {
     setIsScreening(true);
@@ -98,6 +117,14 @@ export const PlantMonitoringView: React.FC<PlantMonitoringViewProps> = ({
           </button>
         </div>
       </div>
+
+      {/* 0. ESP32 Physical Device Dynamic Assignment Dropdown */}
+      <DeviceAssignmentDropdown
+        currentAssignedCode={assignedCode}
+        plants={plants}
+        isHardwareOnline={isHardwareOnline ?? plants.some((p) => p.nodeId === 'ESP32_PORTABLE_01' && p.nodeStatus === 'online')}
+        onAssignmentSuccess={handleAssignmentSuccess}
+      />
 
       {/* 1. Plant Selector */}
       <PlantSelector

@@ -34,15 +34,19 @@ def ingest_sensor_telemetry(payload: TelemetryIngestRequest, db: Session = Depen
     """
     # 1. Device and Plant identification
     device_id = payload.device_id.upper()
-    if device_id not in ACTIVE_DEVICES and device_id != DEFAULT_PORTABLE_DEVICE_ID:
+    if device_id not in ACTIVE_DEVICES and device_id != DEFAULT_PORTABLE_DEVICE_ID and not device_id.startswith("ESP32_"):
         raise HTTPException(
             status_code=400,
             detail=f"Unknown device_id '{payload.device_id}'. Registered devices: {list(ACTIVE_DEVICES.keys())}"
         )
 
-    # Resolve target plant ID
-    if payload.plant_id:
-        plant_id = payload.plant_id.upper()
+    # Resolve target plant ID:
+    # Priority 1: Submitted plant_id in the packet must be preserved and not overwritten
+    existing_dev = db.query(Device).filter(Device.device_id == device_id).first()
+    if payload.plant_id and payload.plant_id.strip():
+        plant_id = payload.plant_id.upper().strip()
+    elif existing_dev and existing_dev.assigned_plant_id:
+        plant_id = existing_dev.assigned_plant_id.upper().strip()
     elif device_id in VALID_PLANT_IDS:
         plant_id = device_id
     else:
@@ -51,8 +55,13 @@ def ingest_sensor_telemetry(payload: TelemetryIngestRequest, db: Session = Depen
     if plant_id not in VALID_PLANT_IDS:
         raise HTTPException(
             status_code=400,
-            detail=f"Invalid plant_id '{payload.plant_id}'. Valid plants: {VALID_PLANT_IDS}"
+            detail=f"Invalid plant_id '{plant_id}'. Valid plants: {VALID_PLANT_IDS}"
         )
+
+    # Sync hardware device assignment if device is portable node
+    if existing_dev and (device_id == DEFAULT_PORTABLE_DEVICE_ID or device_id.startswith("ESP32_")):
+        if existing_dev.assigned_plant_id != plant_id:
+            existing_dev.assigned_plant_id = plant_id
 
     # 2. Timestamp resolution
     recorded_time = datetime.now(timezone.utc)
@@ -342,13 +351,11 @@ def get_latest_telemetry(
     target = device_id.upper()
     if isinstance(plant_id, str) and plant_id.strip():
         p_target = plant_id.upper().strip()
-        query = db.query(Telemetry).filter(
-            or_(Telemetry.plant_id == p_target, Telemetry.device_id == p_target)
-        )
+        query = db.query(Telemetry).filter(Telemetry.plant_id == p_target)
+    elif target in VALID_PLANT_IDS:
+        query = db.query(Telemetry).filter(Telemetry.plant_id == target)
     else:
-        query = db.query(Telemetry).filter(
-            or_(Telemetry.plant_id == target, Telemetry.device_id == target)
-        )
+        query = db.query(Telemetry).filter(Telemetry.device_id == target)
 
     if not include_simulated:
         query = query.filter(Telemetry.is_simulated == False)
@@ -385,13 +392,11 @@ def get_telemetry_history(
     target = device_id.upper()
     if isinstance(plant_id, str) and plant_id.strip():
         p_target = plant_id.upper().strip()
-        query = db.query(Telemetry).filter(
-            or_(Telemetry.plant_id == p_target, Telemetry.device_id == p_target)
-        )
+        query = db.query(Telemetry).filter(Telemetry.plant_id == p_target)
+    elif target in VALID_PLANT_IDS:
+        query = db.query(Telemetry).filter(Telemetry.plant_id == target)
     else:
-        query = db.query(Telemetry).filter(
-            or_(Telemetry.plant_id == target, Telemetry.device_id == target)
-        )
+        query = db.query(Telemetry).filter(Telemetry.device_id == target)
 
     if not include_simulated:
         query = query.filter(Telemetry.is_simulated == False)

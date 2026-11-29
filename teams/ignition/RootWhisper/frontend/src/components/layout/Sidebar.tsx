@@ -182,7 +182,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </span>
             </div>
             <div className="mt-1.5 pt-1.5 border-t border-[#1A4D45] flex items-center justify-between text-[10px] text-[#D9F0EA]/70 font-mono">
-              <span>ESP32-Mesh: 3 Nodes</span>
+              <span>ESP32 Node · Active</span>
               <span>v2.4-IDF</span>
             </div>
           </div>

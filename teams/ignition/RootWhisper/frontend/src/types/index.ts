@@ -173,7 +173,8 @@ export interface KpiSummary {
 }
 
 export interface NodeDiagnostic {
-  nodeId: 'TULSI_01' | 'HIBISCUS_01' | 'MONEYPLANT_01';
+  nodeId: 'TULSI_01' | 'HIBISCUS_01' | 'MONEYPLANT_01' | string;
+  hardwareNodeId?: string;
   assignedPlantId: string;
   assignedPlantName: string;
   scientificName: string;

@@ -199,11 +199,11 @@ export const HistoricalCharts: React.FC<HistoricalChartsProps> = ({ plantId }) =
               tick={{ fill: '#78847C', fontSize: 11, fontFamily: 'monospace' }}
               domain={
                 activeMetric === 'temperatures'
-                  ? [18, 30]
+                  ? ['auto', 'auto']
                   : activeMetric === 'soil_moisture'
-                  ? [20, 80]
+                  ? [0, 100]
                   : activeMetric === 'humidity'
-                  ? [40, 80]
+                  ? [0, 100]
                   : ['auto', 'auto']
               }
             />

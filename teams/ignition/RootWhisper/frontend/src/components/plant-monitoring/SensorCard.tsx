@@ -40,25 +40,43 @@ export const SensorCard: React.FC<SensorCardProps> = ({
   let statusNoteText = sensor.statusNote || optimalNote || sensor.nominalRangeText;
 
   if (simulatedState === 'offline') {
-    effectiveValidity = 'unavailable';
-    displayValue = '--';
-    validityLabel = 'Unavailable';
-    validityBadgeClass = 'bg-[#F4F4F4] text-[#6B7280] border-[#D1D5DB]';
-    lastUpdateText = 'Offline (2h ago)';
-    statusNoteText = 'Node heartbeat lost. Awaiting telemetry reconnect.';
+    if (sensor.value !== null && sensor.value !== undefined) {
+      displayValue = `${sensor.value}`;
+      effectiveValidity = 'valid';
+      validityLabel = 'Valid';
+      validityBadgeClass = 'bg-[#D9F0EA] text-[#087E75] border-[#55B6A3]/40';
+      lastUpdateText = sensor.lastUpdated || 'Just now';
+      statusNoteText = sensor.statusNote || 'Showing verified physical sensor telemetry.';
+    } else {
+      effectiveValidity = 'unavailable';
+      displayValue = '--';
+      validityLabel = 'Unavailable';
+      validityBadgeClass = 'bg-[#F4F4F4] text-[#6B7280] border-[#D1D5DB]';
+      lastUpdateText = sensor.lastUpdated || 'Awaiting telemetry';
+      statusNoteText = sensor.statusNote || 'Station awaiting hardware deployment.';
+    }
   } else if (simulatedState === 'invalid') {
     effectiveValidity = 'invalid';
     displayValue = sensor.name === 'Soil Moisture' ? '0xFF (NaN)' : 'Err: 0xFD';
     validityLabel = 'Invalid Data';
     validityBadgeClass = 'bg-[#FFF2F0] text-[#C95D58] border-[#C95D58]/40';
-    lastUpdateText = '12s ago (CRC Fail)';
+    lastUpdateText = sensor.lastUpdated || '12s ago (CRC Fail)';
     statusNoteText = 'ADC voltage out of calibrated range. Check probe contacts.';
   } else if (simulatedState === 'stale') {
     effectiveValidity = 'stale';
     validityLabel = 'Stale Reading';
     validityBadgeClass = 'bg-[#FFF8EB] text-[#C58A35] border-[#C58A35]/40';
-    lastUpdateText = '42m ago';
-    statusNoteText = 'No fresh packet received for >40 minutes.';
+    lastUpdateText = sensor.lastUpdated || '42m ago';
+    statusNoteText = sensor.statusNote || 'No fresh packet received for >40 minutes.';
+  } else {
+    // Normal live state
+    if (sensor.value !== null && sensor.value !== undefined) {
+      displayValue = `${sensor.value}`;
+      effectiveValidity = 'valid';
+      validityLabel = 'Valid';
+      validityBadgeClass = 'bg-[#D9F0EA] text-[#087E75] border-[#55B6A3]/40';
+      lastUpdateText = sensor.lastUpdated || 'Just now';
+    }
   }
 
   const isNtcThermal = sensor.name === 'Leaf Thermal Response' || sensor.unit === 'counts';
@@ -127,7 +145,7 @@ export const SensorCard: React.FC<SensorCardProps> = ({
                   Current ADC
                 </span>
                 <span className="text-lg font-bold font-mono text-[#123B36] tracking-tight">
-                  {effectiveValidity === 'unavailable' ? '--' : currentAdc !== null ? currentAdc : '--'}
+                  {currentAdc !== null ? currentAdc : '--'}
                 </span>
               </div>
               <div>

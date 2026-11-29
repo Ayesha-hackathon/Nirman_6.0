@@ -29,19 +29,24 @@ export const PlantProfileHeader: React.FC<PlantProfileHeaderProps> = ({
   plant,
   dataState,
 }) => {
+  const isAssigned = plant.nodeId !== 'Unassigned';
   const isOffline = dataState === 'offline' || !plant.hasReceivedData;
   const isStale = dataState === 'stale';
   const isInvalid = dataState === 'invalid';
 
-  const connectionStatus = isOffline
+  const connectionStatus = !isAssigned
+    ? 'Station Unassigned (Standby)'
+    : isOffline
     ? 'Disconnected'
     : isStale
     ? 'Stale (>40m)'
     : isInvalid
     ? 'Sensor Error'
-    : 'Connected & Streaming';
+    : `Connected (${plant.nodeId})`;
 
-  const lastReceived = isOffline
+  const lastReceived = !isAssigned
+    ? 'Awaiting hardware deployment'
+    : isOffline
     ? 'Waiting for readings'
     : isStale
     ? '42 minutes ago'

@@ -15,6 +15,8 @@ interface PlantMonitoringPageProps {
   onBackToDashboard: () => void;
   onTriggerScreening: (plantId: string) => Promise<void>;
   onTriggerIrrigation: (plantId: string) => Promise<void>;
+  onRefresh?: () => Promise<void> | void;
+  isHardwareOnline?: boolean;
 }
 
 export const PlantMonitoringPage: React.FC<PlantMonitoringPageProps> = (props) => {
